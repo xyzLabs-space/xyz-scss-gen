@@ -1,0 +1,135 @@
+@use '../01-settings' as s;
+@use '../02-tools' as t;
+
+/// Display & Flex helpers
+@each $val in (none, inline, inline-block, block, grid, flex, inline-flex) {
+  .d-#{$val} {
+    display: $val !important;
+  }
+}
+
+.flex-row { flex-direction: row !important; }
+.flex-column { flex-direction: column !important; }
+.flex-wrap { flex-wrap: wrap !important; }
+.justify-content-start { justify-content: flex-start !important; }
+.justify-content-center { justify-content: center !important; }
+.justify-content-between { justify-content: space-between !important; }
+.justify-content-end { justify-content: flex-end !important; }
+.align-items-center { align-items: center !important; }
+.align-items-start { align-items: flex-start !important; }
+
+.hstack {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  align-self: stretch;
+}
+
+.vstack {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-self: stretch;
+}
+
+/// Spacing & Gap utilities (0-5)
+@each $k, $v in s.$spacers {
+  .m-#{$k} { margin: $v !important; }
+  .mt-#{$k} { margin-top: $v !important; }
+  .mb-#{$k} { margin-bottom: $v !important; }
+  .ms-#{$k} { margin-left: $v !important; }
+  .me-#{$k} { margin-right: $v !important; }
+  .mx-#{$k} { margin-inline: $v !important; }
+  .my-#{$k} { margin-block: $v !important; }
+  .p-#{$k} { padding: $v !important; }
+  .pt-#{$k} { padding-top: $v !important; }
+  .pb-#{$k} { padding-bottom: $v !important; }
+  .px-#{$k} { padding-inline: $v !important; }
+  .py-#{$k} { padding-block: $v !important; }
+  .gap-#{$k} { gap: $v !important; }
+}
+
+.mx-auto { margin-inline: auto !important; }
+.ms-auto { margin-left: auto !important; }
+
+/// Sizing, Borders, Radii & Shadows
+.w-25 { width: 25% !important; }
+.w-50 { width: 50% !important; }
+.w-75 { width: 75% !important; }
+.w-100 { width: 100% !important; }
+.border { border: var(--bs-border-width) var(--bs-border-style) var(--bs-border-color) !important; }
+.border-bottom { border-bottom: var(--bs-border-width) var(--bs-border-style) var(--bs-border-color) !important; }
+.border-top { border-top: var(--bs-border-width) var(--bs-border-style) var(--bs-border-color) !important; }
+.rounded { border-radius: var(--bs-border-radius) !important; }
+.rounded-pill { border-radius: var(--bs-border-radius-pill) !important; }
+.rounded-circle { border-radius: 50% !important; }
+.shadow-sm { box-shadow: var(--bs-box-shadow-sm) !important; }
+.shadow { box-shadow: var(--bs-box-shadow) !important; }
+.shadow-lg { box-shadow: var(--bs-box-shadow-lg) !important; }
+
+/// Semantic Text & Background Utilities
+@each $name, $val in s.$theme-colors {
+  $fg: t.contrast-text($val);
+
+  .text-#{$name} {
+    color: var(--bs-#{$name}) !important;
+  }
+
+  .bg-#{$name} {
+    background-color: var(--bs-#{$name}) !important;
+  }
+
+  .bg-#{$name}-subtle {
+    background-color: var(--bs-#{$name}-bg-subtle) !important;
+  }
+
+  .text-bg-#{$name} {
+    color: #{$fg} !important;
+    background-color: var(--bs-#{$name}) !important;
+  }
+}
+
+.bg-body-tertiary { background-color: var(--bs-tertiary-bg) !important; }
+.bg-body-secondary { background-color: var(--bs-secondary-bg) !important; }
+
+.text-body-secondary,
+.text-muted { color: var(--bs-secondary-color) !important; }
+
+/// Typography Utilities
+.fw-light { font-weight: 300 !important; }
+.fw-normal { font-weight: 400 !important; }
+.fw-semibold { font-weight: 600 !important; }
+.fw-bold { font-weight: 700 !important; }
+.text-start { text-align: left !important; }
+.text-center { text-align: center !important; }
+.text-end { text-align: right !important; }
+.text-decoration-none { text-decoration: none !important; }
+
+.text-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/// Accessibility Utilities
+.visually-hidden {
+  @include t.visually-hidden;
+}
+
+.u-skip-link {
+  @include t.visually-hidden;
+
+  &:focus {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    width: auto;
+    height: auto;
+    clip: auto;
+    z-index: 1100;
+    padding: 0.5rem 1rem;
+    color: #ffffff;
+    background-color: var(--bs-primary);
+    border-radius: var(--bs-border-radius);
+  }
+}

@@ -1,0 +1,83 @@
+@use '../01-settings' as s;
+
+@each $level, $size in s.$heading-sizes {
+  h#{$level},
+  .h#{$level} {
+    font-size: $size;
+  }
+}
+
+@each $level, $size in s.$display-sizes {
+  .display-#{$level} {
+    font-size: $size;
+    font-weight: 300;
+    line-height: 1.2;
+  }
+}
+
+.lead {
+  font-size: 1.25rem;
+  font-weight: 300;
+}
+
+.list-unstyled {
+  padding-left: 0;
+  list-style: none;
+}
+
+.list-inline {
+  padding-left: 0;
+  list-style: none;
+}
+
+.list-inline-item {
+  display: inline-block;
+
+  &:not(:last-child) {
+    margin-right: 0.5rem;
+  }
+}
+
+.blockquote {
+  margin-bottom: 1rem;
+  font-size: 1.25rem;
+}
+
+.blockquote-footer {
+  margin-top: -0.5rem;
+  margin-bottom: 1rem;
+  font-size: 0.875em;
+  color: var(--bs-secondary-color);
+
+  &::before {
+    content: '\2014\00A0';
+  }
+}
+
+.img-fluid {
+  max-width: 100%;
+  height: auto;
+}
+
+.img-thumbnail {
+  padding: 0.25rem;
+  background-color: var(--bs-body-bg);
+  border: var(--bs-border-width) solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  max-width: 100%;
+  height: auto;
+}
+
+.figure {
+  display: inline-block;
+}
+
+.figure-img {
+  margin-bottom: 0.5rem;
+  line-height: 1;
+}
+
+.figure-caption {
+  font-size: 0.875em;
+  color: var(--bs-secondary-color);
+}

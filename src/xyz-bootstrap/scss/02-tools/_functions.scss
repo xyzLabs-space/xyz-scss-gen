@@ -1,0 +1,46 @@
+@use 'sass:color';
+@use 'sass:math';
+@use '../01-settings' as s;
+@use 'validation' as v;
+
+@function theme-color($key) {
+  @return v.assert-map-key(s.$theme-colors, $key, 'theme-colors');
+}
+
+@function gray($key) {
+  @return v.assert-map-key(s.$grays, $key, 'grays');
+}
+
+@function layout($key) {
+  @return v.assert-map-key(s.$layout, $key, 'layout');
+}
+
+/// Extract "R, G, B" channels for Bootstrap-style rgba(var(--bs-*-rgb), alpha).
+@function rgb-channels($c) {
+  $r: math.round(color.channel($c, 'red', $space: rgb));
+  $g: math.round(color.channel($c, 'green', $space: rgb));
+  $b: math.round(color.channel($c, 'blue', $space: rgb));
+
+  @return #{$r}, #{$g}, #{$b};
+}
+
+/// Tint (mix with white) for subtle backgrounds and hover states.
+@function tint($c, $weight) {
+  @return color.mix(#ffffff, $c, $weight);
+}
+
+/// Shade (mix with black) for emphasis text and active states.
+@function shade($c, $weight) {
+  @return color.mix(#000000, $c, $weight);
+}
+
+/// Pick dark or white contrast text based on relative lightness.
+@function contrast-text($c) {
+  $lightness: color.channel($c, 'lightness', $space: hsl);
+
+  @if $lightness > 58% {
+    @return #000000;
+  }
+
+  @return #ffffff;
+}

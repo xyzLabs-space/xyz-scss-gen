@@ -1,0 +1,8 @@
+# Single Source of Truth for Layer 06 Modular Components (comment out unused to shrink CSS)
+buttons
+forms
+tables
+nav
+cards
+feedback
+overlays

@@ -1,9 +1,0 @@
-/// Pure.css responsive breakpoints (mobile-first min-width + form max-width).
-/// @type Map
-$breakpoints: (
-  'xs': 30em,  // 480px (Pure form collapse threshold)
-  'sm': 35.5em, // 568px
-  'md': 48em,  // 768px
-  'lg': 64em,  // 1024px
-  'xl': 80em,  // 1280px
-) !default;

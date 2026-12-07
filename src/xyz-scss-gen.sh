@@ -2,16 +2,15 @@
 set -euo pipefail
 
 # ==============================================================================
-# XYZ Labs Classless SCSS Framework Generator & BSFD Compliance Runner
-# Philosophy: Write clean semantic HTML, get a polished responsive UI + Dark Mode.
+# XYZ Labs Minimalist Bootstrap-Inspired SCSS Framework & BSFD Runner
+# Architecture: ITCSS + 7-1 Modular SCSS | Bootstrap v5.3 Token & Class Language
 #
 # Commands:
 #   ./xyz-scss-gen.sh init [target_dir] [--dry-run]
 #   ./xyz-scss-gen.sh add-component <name> [target_dir] [--dry-run]
-#   ./xyz-scss-gen.sh add-theme <name> [target_dir] [--primary=#hex] [--accent-bg=#hex] [--radius=5px] [--dry-run]
+#   ./xyz-scss-gen.sh add-theme <name> [target_dir] [--primary=#hex] [--secondary=#hex] [--dark=#hex] [--radius=0.375rem] [--dry-run]
 #   ./xyz-scss-gen.sh build [target_dir] [--dry-run]
 #   ./xyz-scss-gen.sh test [target_dir]
-#   ./xyz-scss-gen.sh fetch-upstream [target_dir] [--dry-run]
 # ==============================================================================
 
 SCRIPT_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
@@ -118,8 +117,8 @@ validate_hex_color() {
 
 validate_radius() {
   local value="$1"
-  if [[ ! "$value" =~ ^[0-9]+(\.[0-9]+)?(rem|px|em)$ ]]; then
-    echo "❌ Boundary Check Failed: radius '${value}' must use rem, px, or em (e.g. 5px or 0.5rem)." >&2
+  if [[ ! "$value" =~ ^(0|[0-9]+(\.[0-9]+)?(rem|px|em))$ ]]; then
+    echo "❌ Boundary Check Failed: radius '${value}' must use rem, px, or em (e.g. 0.375rem)." >&2
     exit 1
   fi
 }
@@ -139,16 +138,18 @@ render_main_scss() {
 // AUTO-GENERATED from components.manifest (Law 1: Single Source of Truth).
 // 01-settings & 02-tools are output-free and loaded locally via @use.
 
-// 03 - Generic
-@use '03-generic/box-sizing';
+// 03 - Generic (Bootstrap-Inspired Reboot)
+@use '03-generic/reboot';
 
-// 04 - Elements (Classless Semantic Defaults + Auto Dark Mode)
+// 04 - Elements (:root Light/Dark Token Bridge + Typography & Media)
 @use '04-elements/root';
-@use '04-elements/layout';
 @use '04-elements/typography';
-@use '04-elements/interactive';
 
-// 06 - Optional Components (Manifest-Driven)
+// 05 - Objects (Containers & 12-Column Responsive Grid)
+@use '05-objects/containers';
+@use '05-objects/grid';
+
+// 06 - Components (Manifest-Driven Modular Opt-In)
 EOF
 
   while IFS= read -r comp; do
@@ -158,8 +159,8 @@ EOF
 
   cat << 'EOF'
 
-// 07 - Utilities
-@use '07-utilities/accessibility';
+// 07 - Utilities (Minimalist Bootstrap Utility Layer + A11y)
+@use '07-utilities/utilities';
 EOF
 }
 
@@ -167,7 +168,7 @@ EOF
 # COMMAND: init [target_dir] [--dry-run]
 # ==============================================================================
 cmd_init() {
-  local target_dir="${1:-./xyz-classless}"
+  local target_dir="${1:-./xyz-bootstrap}"
   local dry_run="${2:-no}"
 
   transition_state "VALIDATING"
@@ -177,20 +178,26 @@ cmd_init() {
 
   if [[ "$dry_run" == "yes" ]]; then
     echo "🧼 [DRY-RUN] Pure decision checks passed."
-    echo "   Would scaffold Classless SCSS framework at: ${target_dir}"
-    echo "   Would initialize light/dark token maps, semantic HTML defaults, theme engine, and 6-gate BSFD test suite."
+    echo "   Would scaffold minimalist Bootstrap-inspired SCSS framework at: ${target_dir}"
+    echo "   Would initialize light/dark tokens, 12-col grid, components, utilities, theme engine, and 6-gate test suite."
     PIPELINE_STATE="IDLE"
     exit 0
   fi
 
   transition_state "STAGING"
-  mkdir -p "${target_dir}"/{scss/{01-settings,02-tools,03-generic,04-elements,06-components,07-utilities,themes},dist/releases,scripts}
+  mkdir -p "${target_dir}"/{scss/{01-settings,02-tools,03-generic,04-elements,05-objects,06-components,07-utilities,themes},dist/releases,scripts}
 
   # 1. Single Source of Truth Manifests
   if [[ ! -f "${target_dir}/components.manifest" ]]; then
     atomic_write "${target_dir}/components.manifest" "$(cat << 'EOF'
-# Single Source of Truth for Optional Layer 06 Components
-notice
+# Single Source of Truth for Layer 06 Modular Components (comment out unused to shrink CSS)
+buttons
+forms
+tables
+nav
+cards
+feedback
+overlays
 EOF
 )"
   fi
@@ -202,81 +209,86 @@ EOF
 )"
   fi
 
-  # 2. Layer 01: Settings (Output-Free Light & Dark Maps with !default Overrides)
+  # 2. Layer 01: Settings (Output-Free Bootstrap v5.3 Token Maps with !default)
   atomic_write "${target_dir}/scss/01-settings/_colors.scss" "$(cat << 'EOF'
 @use 'sass:map';
 
-/// Default Light Mode palette (Law 1: Single Source of Truth).
+/// Default Bootstrap v5.3 semantic theme palette.
 /// @type Map
-$_default-light-colors: (
-  'bg': #ffffff,
-  'accent-bg': #f5f7ff,
-  'text': #212121,
-  'text-light': #585858,
-  'border': #898ea4,
-  'accent': #0d47a1,
-  'accent-hover': #1266e2,
-  'accent-text': #ffffff,
-  'code': #d81b60,
-  'preformatted': #444444,
-  'marked': #ffdd33,
-  'disabled': #efefef,
+$_default-theme-colors: (
+  'primary': #0d6efd,
+  'secondary': #6c757d,
+  'success': #198754,
+  'info': #0dcaf0,
+  'warning': #ffc107,
+  'danger': #dc3545,
+  'light': #f8f9fa,
+  'dark': #212529,
 );
 
-/// Default Dark Mode palette (auto-applied via prefers-color-scheme: dark).
+/// Partial theme color overrides for client themes (Law 1: Single Source of Truth).
 /// @type Map
-$_default-dark-colors: (
-  'bg': #212121,
-  'accent-bg': #2b2b2b,
-  'text': #dcdcdc,
-  'text-light': #ababab,
-  'border': #666666,
-  'accent': #ffb300,
-  'accent-hover': #ffe099,
-  'accent-text': #212121,
-  'code': #f06292,
-  'preformatted': #cccccc,
-  'marked': #ffdd33,
-  'disabled': #111111,
-);
+$theme-color-overrides: () !default;
 
-/// Partial light color overrides for client themes.
+/// Resolved semantic theme colors.
 /// @type Map
-$light-overrides: () !default;
+$theme-colors: map.merge($_default-theme-colors, $theme-color-overrides) !default;
 
-/// Partial dark color overrides for client themes.
+/// Neutral gray scale.
 /// @type Map
-$dark-overrides: () !default;
+$grays: (
+  '100': #f8f9fa,
+  '200': #e9ecef,
+  '300': #dee2e6,
+  '400': #ced4da,
+  '500': #adb5bd,
+  '600': #6c757d,
+  '700': #495057,
+  '800': #343a40,
+  '900': #212529,
+) !default;
 
-/// Resolved light palette.
+/// Additional core accent tokens.
 /// @type Map
-$light-colors: map.merge($_default-light-colors, $light-overrides) !default;
-
-/// Resolved dark palette.
-/// @type Map
-$dark-colors: map.merge($_default-dark-colors, $dark-overrides) !default;
+$base-colors: (
+  'white': #ffffff,
+  'black': #000000,
+  'code': #d63384,
+  'code-dark': #e685b5,
+  'highlight-bg': #fff3cd,
+  'highlight-bg-dark': #664d03,
+) !default;
 EOF
 )"
 
   atomic_write "${target_dir}/scss/01-settings/_typography.scss" "$(cat << 'EOF'
-/// Clean system font stacks (zero webfont network latency).
+/// Clean system font stacks matching Bootstrap v5.3.
 /// @type Map
 $font-families: (
-  'sans': (-apple-system, BlinkMacSystemFont, 'Avenir Next', 'Avenir', 'Nimbus Sans L', 'Roboto', 'Noto Sans', 'Segoe UI', 'Arial', 'Helvetica', 'Helvetica Neue', sans-serif),
-  'mono': ('Consolas', 'Menlo', 'Monaco', 'Andale Mono', 'Ubuntu Mono', monospace),
+  'sans': (system-ui, -apple-system, 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Noto Sans', 'Liberation Sans', 'Arial', sans-serif),
+  'mono': ('SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'Liberation Mono', 'Courier New', monospace),
 ) !default;
 
-/// Modular heading scale.
+/// Heading scale (desktop cap).
 /// @type Map
-$type-scale: (
-  'h1': 3rem,
-  'h2': 2.6rem,
-  'h3': 2rem,
-  'h4': 1.44rem,
-  'h5': 1.15rem,
-  'h6': 0.96rem,
-  'base': 1.15rem,
-  'sm': 0.9rem,
+$heading-sizes: (
+  '1': 2.5rem,
+  '2': 2rem,
+  '3': 1.75rem,
+  '4': 1.5rem,
+  '5': 1.25rem,
+  '6': 1rem,
+) !default;
+
+/// Display heading scale.
+/// @type Map
+$display-sizes: (
+  '1': 5rem,
+  '2': 4.5rem,
+  '3': 4rem,
+  '4': 3.5rem,
+  '5': 3rem,
+  '6': 2.5rem,
 ) !default;
 EOF
 )"
@@ -284,19 +296,55 @@ EOF
   atomic_write "${target_dir}/scss/01-settings/_layout.scss" "$(cat << 'EOF'
 @use 'sass:map';
 
-/// Default classless geometry tokens.
+/// Bootstrap v5.3 mobile-first breakpoints.
+/// @type Map
+$breakpoints: (
+  'sm': 576px,
+  'md': 768px,
+  'lg': 992px,
+  'xl': 1200px,
+  'xxl': 1400px,
+) !default;
+
+/// Container max-widths per breakpoint.
+/// @type Map
+$container-max-widths: (
+  'sm': 540px,
+  'md': 720px,
+  'lg': 960px,
+  'xl': 1140px,
+  'xxl': 1320px,
+) !default;
+
+/// Bootstrap spacing scale (0-5).
+/// @type Map
+$spacers: (
+  '0': 0,
+  '1': 0.25rem,
+  '2': 0.5rem,
+  '3': 1rem,
+  '4': 1.5rem,
+  '5': 3rem,
+) !default;
+
+/// Default border, radius, and gutter tokens.
 /// @type Map
 $_default-layout: (
-  'content-width': 45rem,
-  'border-radius': 5px,
-  'mobile-bp': 720px,
+  'gutter-x': 1.5rem,
+  'border-width': 1px,
+  'border-radius': 0.375rem,
+  'border-radius-sm': 0.25rem,
+  'border-radius-lg': 0.5rem,
+  'border-radius-xl': 1rem,
+  'border-radius-pill': 50rem,
+  'focus-ring-width': 0.25rem,
 );
 
 /// Partial layout overrides for client themes.
 /// @type Map
 $layout-overrides: () !default;
 
-/// Resolved layout map.
+/// Resolved layout tokens.
 /// @type Map
 $layout: map.merge($_default-layout, $layout-overrides) !default;
 EOF
@@ -313,7 +361,7 @@ EOF
   atomic_write "${target_dir}/scss/02-tools/_validation.scss" "$(cat << 'EOF'
 @use 'sass:map';
 
-/// Internal boundary check (Law 3): fail loudly via @error on unknown keys.
+/// Internal boundary check (Law 3): fail loudly via @error if token key is missing.
 @function assert-map-key($map, $key, $map-name) {
   @if not map.has-key($map, $key) {
     @error 'XYZ Labs SCSS Boundary Error: Key "#{$key}" not found in $#{$map-name}. Valid keys: #{map.keys($map)}';
@@ -325,23 +373,51 @@ EOF
 )"
 
   atomic_write "${target_dir}/scss/02-tools/_functions.scss" "$(cat << 'EOF'
+@use 'sass:color';
+@use 'sass:math';
 @use '../01-settings' as s;
 @use 'validation' as v;
 
-@function light-color($key) {
-  @return v.assert-map-key(s.$light-colors, $key, 'light-colors');
+@function theme-color($key) {
+  @return v.assert-map-key(s.$theme-colors, $key, 'theme-colors');
 }
 
-@function dark-color($key) {
-  @return v.assert-map-key(s.$dark-colors, $key, 'dark-colors');
+@function gray($key) {
+  @return v.assert-map-key(s.$grays, $key, 'grays');
 }
 
 @function layout($key) {
   @return v.assert-map-key(s.$layout, $key, 'layout');
 }
 
-@function type-size($key) {
-  @return v.assert-map-key(s.$type-scale, $key, 'type-scale');
+/// Extract "R, G, B" channels for Bootstrap-style rgba(var(--bs-*-rgb), alpha).
+@function rgb-channels($c) {
+  $r: math.round(color.channel($c, 'red', $space: rgb));
+  $g: math.round(color.channel($c, 'green', $space: rgb));
+  $b: math.round(color.channel($c, 'blue', $space: rgb));
+
+  @return #{$r}, #{$g}, #{$b};
+}
+
+/// Tint (mix with white) for subtle backgrounds and hover states.
+@function tint($c, $weight) {
+  @return color.mix(#ffffff, $c, $weight);
+}
+
+/// Shade (mix with black) for emphasis text and active states.
+@function shade($c, $weight) {
+  @return color.mix(#000000, $c, $weight);
+}
+
+/// Pick dark or white contrast text based on relative lightness.
+@function contrast-text($c) {
+  $lightness: color.channel($c, 'lightness', $space: hsl);
+
+  @if $lightness > 58% {
+    @return #000000;
+  }
+
+  @return #ffffff;
 }
 EOF
 )"
@@ -350,20 +426,20 @@ EOF
 @use '../01-settings' as s;
 @use 'validation' as v;
 
-/// Mobile max-width helper matching classless single-column collapse.
-@mixin mobile {
-  $bp: v.assert-map-key(s.$layout, 'mobile-bp', 'layout');
+/// Mobile-first min-width media query matching Bootstrap breakpoints.
+@mixin above($bp) {
+  $width: v.assert-map-key(s.$breakpoints, $bp, 'breakpoints');
 
-  @media only screen and (max-width: #{$bp}) {
+  @media (min-width: #{$width}) {
     @content;
   }
 }
 
-/// Accessible focus ring.
+/// Accessible Bootstrap-style focus ring.
 @mixin focus-ring {
   &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
+    outline: 0;
+    box-shadow: 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color);
   }
 }
 
@@ -388,682 +464,1482 @@ EOF
 EOF
 )"
 
-  # 4. Layer 03: Generic
-  atomic_write "${target_dir}/scss/03-generic/_box-sizing.scss" "$(cat << 'EOF'
+  # 4. Layer 03: Generic (Bootstrap v5.3 Reboot)
+  atomic_write "${target_dir}/scss/03-generic/_reboot.scss" "$(cat << 'EOF'
 *,
 *::before,
 *::after {
   box-sizing: border-box;
 }
 
-textarea,
-select,
-input,
-progress {
-  appearance: none;
-}
-
-html {
-  font-family: var(--sans-font);
-  scroll-behavior: smooth;
-}
-EOF
-)"
-
-  # 5. Layer 04: Elements (Classless Semantic Defaults + Auto Dark Mode)
-  atomic_write "${target_dir}/scss/04-elements/_root.scss" "$(cat << 'EOF'
-@use 'sass:map';
-@use '../01-settings' as s;
-
-/// One-way bridge from Sass maps (Law 1 owner) to CSS custom properties.
-:root {
-  --sans-font: #{map.get(s.$font-families, 'sans')};
-  --mono-font: #{map.get(s.$font-families, 'mono')};
-  --standard-border-radius: #{map.get(s.$layout, 'border-radius')};
-  --content-width: #{map.get(s.$layout, 'content-width')};
-
-  @each $name, $value in s.$light-colors {
-    --#{$name}: #{$value};
-  }
-}
-
-/// Automatic Dark Mode via OS preference.
-@media (prefers-color-scheme: dark) {
+@media (prefers-reduced-motion: no-preference) {
   :root {
-    color-scheme: dark;
-
-    @each $name, $value in s.$dark-colors {
-      --#{$name}: #{$value};
-    }
-  }
-
-  img,
-  video {
-    opacity: 0.85;
+    scroll-behavior: smooth;
   }
 }
 
-/// Explicit theme override hook (Law 2: data-color-scheme="light|dark").
-:root[data-color-scheme='light'] {
-  color-scheme: light;
-
-  @each $name, $value in s.$light-colors {
-    --#{$name}: #{$value};
-  }
-}
-
-:root[data-color-scheme='dark'] {
-  color-scheme: dark;
-
-  @each $name, $value in s.$dark-colors {
-    --#{$name}: #{$value};
-  }
-}
-EOF
-)"
-
-  atomic_write "${target_dir}/scss/04-elements/_layout.scss" "$(cat << 'EOF'
-@use '../02-tools' as t;
-
-/// Centered 3-column CSS Grid: full-bleed header/footer, 45rem reading column.
 body {
-  color: var(--text);
-  background-color: var(--bg);
-  font-size: t.type-size('base');
-  line-height: 1.5;
-  display: grid;
-  grid-template-columns: 1fr min(var(--content-width), 90%) 1fr;
   margin: 0;
+  font-family: var(--bs-body-font-family);
+  font-size: var(--bs-body-font-size);
+  font-weight: var(--bs-body-font-weight);
+  line-height: var(--bs-body-line-height);
+  color: var(--bs-body-color);
+  background-color: var(--bs-body-bg);
+  text-size-adjust: 100%;
 }
 
-body > * {
-  grid-column: 2;
+hr {
+  margin: 1rem 0;
+  color: inherit;
+  border: 0;
+  border-top: var(--bs-border-width) solid;
+  opacity: 0.25;
 }
 
-body > header {
-  background-color: var(--accent-bg);
-  border-bottom: 1px solid var(--border);
-  text-align: center;
-  padding: 0 0.5rem 2rem;
-  grid-column: 1 / -1;
-}
-
-body > header > :only-child {
-  margin-block-start: 2rem;
-}
-
-body > header h1 {
-  max-width: 1200px;
-  margin: 1rem auto;
-}
-
-body > header p {
-  max-width: 40rem;
-  margin: 1rem auto;
-}
-
-main {
-  padding-top: 1.5rem;
-}
-
-body > footer {
-  margin-top: 4rem;
-  padding: 2rem 1rem 1.5rem;
-  color: var(--text-light);
-  font-size: t.type-size('sm');
-  text-align: center;
-  border-top: 1px solid var(--border);
-}
-
-header > nav {
-  font-size: 1rem;
-  line-height: 2;
-  padding: 1rem 0 0;
-}
-
-header nav ul,
-header nav ol {
-  align-content: space-around;
-  align-items: center;
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  justify-content: center;
-  list-style-type: none;
-  margin: 0;
-  padding: 0;
-}
-
-header nav li {
-  display: inline-block;
-}
-
-header nav a,
-header nav a:visited {
-  margin: 0 0.5rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: var(--standard-border-radius);
-  color: var(--text);
-  display: inline-block;
-  padding: 0.1rem 1rem;
-  text-decoration: none;
-
-  &:hover,
-  &[aria-current='page'] {
-    border-color: var(--accent);
-    color: var(--accent);
-    cursor: pointer;
-  }
-}
-
-article,
-fieldset,
-dialog {
-  border: 1px solid var(--border);
-  padding: 1rem;
-  border-radius: var(--standard-border-radius);
-  margin-bottom: 1rem;
-}
-
-article h2:first-child,
-section h2:first-child,
-article h3:first-child,
-section h3:first-child {
-  margin-top: 1rem;
-}
-
-section {
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-  padding: 2rem 1rem;
-  margin: 3rem 0;
-}
-
-section + section,
-section:first-child {
-  border-top: 0;
-  padding-top: 0;
-}
-
-section + section {
-  margin-top: 0;
-}
-
-section:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-
-aside {
-  font-size: 1rem;
-  width: 30%;
-  padding: 0 15px;
-  margin-inline-start: 15px;
-  float: right;
-  background-color: var(--accent-bg);
-  border: 1px solid var(--border);
-  border-radius: var(--standard-border-radius);
-}
-
-@include t.mobile {
-  header > nav a {
-    border: none;
-    padding: 0;
-    text-decoration: underline;
-    line-height: 1;
-  }
-
-  aside {
-    width: 100%;
-    float: none;
-    margin-inline-start: 0;
-  }
-}
-EOF
-)"
-
-  atomic_write "${target_dir}/scss/04-elements/_typography.scss" "$(cat << 'EOF'
-@use '../02-tools' as t;
-
-h1 {
-  font-size: t.type-size('h1');
-}
-
-h2 {
-  font-size: t.type-size('h2');
-  margin-top: 3rem;
-}
-
-h3 {
-  font-size: t.type-size('h3');
-  margin-top: 3rem;
-}
-
-h4 {
-  font-size: t.type-size('h4');
-}
-
-h5 {
-  font-size: t.type-size('h5');
-}
-
-h6 {
-  font-size: t.type-size('h6');
-}
-
-p {
-  margin: 1.5rem 0;
-}
-
-p,
 h1,
 h2,
 h3,
 h4,
 h5,
-h6 {
+h6,
+.h1,
+.h2,
+.h3,
+.h4,
+.h5,
+.h6 {
+  margin-top: 0;
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--bs-heading-color);
+}
+
+p {
+  margin-top: 0;
+  margin-bottom: 1rem;
+}
+
+abbr[title] {
+  text-decoration: underline dotted;
+  cursor: help;
+}
+
+address {
+  margin-bottom: 1rem;
+  font-style: normal;
+  line-height: inherit;
+}
+
+ol,
+ul {
+  padding-left: 2rem;
+}
+
+dl,
+ol,
+ul {
+  margin-top: 0;
+  margin-bottom: 1rem;
+}
+
+dt {
+  font-weight: 700;
+}
+
+dd {
+  margin-bottom: 0.5rem;
+  margin-left: 0;
+}
+
+blockquote {
+  margin: 0 0 1rem;
+}
+
+b,
+strong {
+  font-weight: bolder;
+}
+
+small,
+.small {
+  font-size: 0.875em;
+}
+
+mark,
+.mark {
+  padding: 0.1875em;
+  color: var(--bs-highlight-color);
+  background-color: var(--bs-highlight-bg);
+}
+
+sub,
+sup {
+  position: relative;
+  font-size: 0.75em;
+  line-height: 0;
+  vertical-align: baseline;
+}
+
+sub {
+  bottom: -0.25em;
+}
+
+sup {
+  top: -0.5em;
+}
+
+a {
+  color: rgba(var(--bs-link-color-rgb), var(--bs-link-opacity, 1));
+  text-decoration: underline;
+
+  &:hover {
+    color: rgba(var(--bs-link-hover-color-rgb), var(--bs-link-opacity, 1));
+  }
+}
+
+code,
+kbd,
+pre,
+samp {
+  font-family: var(--bs-font-monospace);
+  font-size: 1em;
+}
+
+pre {
+  display: block;
+  margin-top: 0;
+  margin-bottom: 1rem;
+  overflow: auto;
+  font-size: 0.875em;
+}
+
+pre code {
+  font-size: inherit;
+  color: inherit;
+  word-break: normal;
+}
+
+code {
+  font-size: 0.875em;
+  color: var(--bs-code-color);
   overflow-wrap: break-word;
 }
 
-h1,
-h2,
-h3 {
-  line-height: 1.1;
+kbd {
+  padding: 0.1875rem 0.375rem;
+  font-size: 0.875em;
+  color: var(--bs-body-bg);
+  background-color: var(--bs-body-color);
+  border-radius: var(--bs-border-radius-sm);
 }
 
-a,
-a:visited {
-  color: var(--accent);
+figure {
+  margin: 0 0 1rem;
+}
+
+img,
+svg {
+  vertical-align: middle;
+}
+
+table {
+  caption-side: bottom;
+  border-collapse: collapse;
+}
+
+caption {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  color: var(--bs-secondary-color);
+  text-align: left;
+}
+
+th {
+  text-align: inherit;
+}
+
+label {
+  display: inline-block;
+}
+
+button,
+input,
+optgroup,
+select,
+textarea {
+  margin: 0;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+button,
+select {
+  text-transform: none;
+}
+
+textarea {
+  resize: vertical;
+}
+
+fieldset {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 0.5rem;
+  font-size: 1.5rem;
+  line-height: inherit;
+}
+
+legend + * {
+  clear: left;
+}
+
+[hidden] {
+  display: none !important;
+}
+EOF
+)"
+
+  # 5. Layer 04: Elements (:root Light/Dark Token Bridge + Typography)
+  atomic_write "${target_dir}/scss/04-elements/_root.scss" "$(cat << 'EOF'
+@use 'sass:map';
+@use '../01-settings' as s;
+@use '../02-tools' as t;
+
+/// Light mode default tokens (:root and [data-bs-theme='light']).
+:root,
+[data-bs-theme='light'] {
+  color-scheme: light;
+
+  @each $name, $val in s.$theme-colors {
+    --bs-#{$name}: #{$val};
+    --bs-#{$name}-rgb: #{t.rgb-channels($val)};
+    --bs-#{$name}-text-emphasis: #{t.shade($val, 60%)};
+    --bs-#{$name}-bg-subtle: #{t.tint($val, 80%)};
+    --bs-#{$name}-border-subtle: #{t.tint($val, 60%)};
+  }
+
+  @each $step, $val in s.$grays {
+    --bs-gray-#{$step}: #{$val};
+  }
+
+  --bs-white: #{map.get(s.$base-colors, 'white')};
+  --bs-white-rgb: 255, 255, 255;
+  --bs-black: #{map.get(s.$base-colors, 'black')};
+  --bs-black-rgb: 0, 0, 0;
+  --bs-font-sans-serif: #{map.get(s.$font-families, 'sans')};
+  --bs-font-monospace: #{map.get(s.$font-families, 'mono')};
+  --bs-body-font-family: var(--bs-font-sans-serif);
+  --bs-body-font-size: 1rem;
+  --bs-body-font-weight: 400;
+  --bs-body-line-height: 1.5;
+  --bs-body-color: #{t.gray('900')};
+  --bs-body-color-rgb: #{t.rgb-channels(t.gray('900'))};
+  --bs-body-bg: #ffffff;
+  --bs-body-bg-rgb: 255, 255, 255;
+  --bs-emphasis-color: #000000;
+  --bs-emphasis-color-rgb: 0, 0, 0;
+  --bs-secondary-color: rgba(33, 37, 41, 0.75);
+  --bs-secondary-bg: #{t.gray('200')};
+  --bs-tertiary-color: rgba(33, 37, 41, 0.5);
+  --bs-tertiary-bg: #{t.gray('100')};
+  --bs-heading-color: inherit;
+  --bs-link-color: #{t.theme-color('primary')};
+  --bs-link-color-rgb: #{t.rgb-channels(t.theme-color('primary'))};
+  --bs-link-hover-color: #{t.shade(t.theme-color('primary'), 20%)};
+  --bs-link-hover-color-rgb: #{t.rgb-channels(t.shade(t.theme-color('primary'), 20%))};
+  --bs-code-color: #{map.get(s.$base-colors, 'code')};
+  --bs-highlight-color: #{t.gray('900')};
+  --bs-highlight-bg: #{map.get(s.$base-colors, 'highlight-bg')};
+  --bs-border-width: #{t.layout('border-width')};
+  --bs-border-style: solid;
+  --bs-border-color: #{t.gray('300')};
+  --bs-border-color-translucent: rgba(0, 0, 0, 0.175);
+  --bs-border-radius: #{t.layout('border-radius')};
+  --bs-border-radius-sm: #{t.layout('border-radius-sm')};
+  --bs-border-radius-lg: #{t.layout('border-radius-lg')};
+  --bs-border-radius-xl: #{t.layout('border-radius-xl')};
+  --bs-border-radius-pill: #{t.layout('border-radius-pill')};
+  --bs-box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+  --bs-box-shadow-sm: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+  --bs-box-shadow-lg: 0 1rem 3rem rgba(0, 0, 0, 0.175);
+  --bs-focus-ring-width: #{t.layout('focus-ring-width')};
+  --bs-focus-ring-color: rgba(var(--bs-primary-rgb), 0.25);
+  --bs-form-valid-color: #{t.theme-color('success')};
+  --bs-form-valid-border-color: #{t.theme-color('success')};
+  --bs-form-invalid-color: #{t.theme-color('danger')};
+  --bs-form-invalid-border-color: #{t.theme-color('danger')};
+}
+
+/// Dark mode tokens ([data-bs-theme='dark']).
+[data-bs-theme='dark'] {
+  color-scheme: dark;
+
+  @each $name, $val in s.$theme-colors {
+    --bs-#{$name}-text-emphasis: #{t.tint($val, 40%)};
+    --bs-#{$name}-bg-subtle: #{t.shade($val, 80%)};
+    --bs-#{$name}-border-subtle: #{t.shade($val, 40%)};
+  }
+
+  --bs-body-color: #{t.gray('300')};
+  --bs-body-color-rgb: #{t.rgb-channels(t.gray('300'))};
+  --bs-body-bg: #{t.gray('900')};
+  --bs-body-bg-rgb: #{t.rgb-channels(t.gray('900'))};
+  --bs-emphasis-color: #ffffff;
+  --bs-emphasis-color-rgb: 255, 255, 255;
+  --bs-secondary-color: rgba(222, 226, 230, 0.75);
+  --bs-secondary-bg: #{t.gray('800')};
+  --bs-tertiary-color: rgba(222, 226, 230, 0.5);
+  --bs-tertiary-bg: #2b3035;
+  --bs-link-color: #{t.tint(t.theme-color('primary'), 40%)};
+  --bs-link-color-rgb: #{t.rgb-channels(t.tint(t.theme-color('primary'), 40%))};
+  --bs-link-hover-color: #{t.tint(t.theme-color('primary'), 55%)};
+  --bs-link-hover-color-rgb: #{t.rgb-channels(t.tint(t.theme-color('primary'), 55%))};
+  --bs-code-color: #{map.get(s.$base-colors, 'code-dark')};
+  --bs-highlight-color: #{t.gray('300')};
+  --bs-highlight-bg: #{map.get(s.$base-colors, 'highlight-bg-dark')};
+  --bs-border-color: #{t.gray('700')};
+  --bs-border-color-translucent: rgba(255, 255, 255, 0.15);
+  --bs-form-valid-color: #{t.tint(t.theme-color('success'), 40%)};
+  --bs-form-valid-border-color: #{t.tint(t.theme-color('success'), 40%)};
+  --bs-form-invalid-color: #{t.tint(t.theme-color('danger'), 40%)};
+  --bs-form-invalid-border-color: #{t.tint(t.theme-color('danger'), 40%)};
+}
+EOF
+)"
+
+  atomic_write "${target_dir}/scss/04-elements/_typography.scss" "$(cat << 'EOF'
+@use '../01-settings' as s;
+
+@each $level, $size in s.$heading-sizes {
+  h#{$level},
+  .h#{$level} {
+    font-size: $size;
+  }
+}
+
+@each $level, $size in s.$display-sizes {
+  .display-#{$level} {
+    font-size: $size;
+    font-weight: 300;
+    line-height: 1.2;
+  }
+}
+
+.lead {
+  font-size: 1.25rem;
+  font-weight: 300;
+}
+
+.list-unstyled {
+  padding-left: 0;
+  list-style: none;
+}
+
+.list-inline {
+  padding-left: 0;
+  list-style: none;
+}
+
+.list-inline-item {
+  display: inline-block;
+
+  &:not(:last-child) {
+    margin-right: 0.5rem;
+  }
+}
+
+.blockquote {
+  margin-bottom: 1rem;
+  font-size: 1.25rem;
+}
+
+.blockquote-footer {
+  margin-top: -0.5rem;
+  margin-bottom: 1rem;
+  font-size: 0.875em;
+  color: var(--bs-secondary-color);
+
+  &::before {
+    content: '\2014\00A0';
+  }
+}
+
+.img-fluid {
+  max-width: 100%;
+  height: auto;
+}
+
+.img-thumbnail {
+  padding: 0.25rem;
+  background-color: var(--bs-body-bg);
+  border: var(--bs-border-width) solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  max-width: 100%;
+  height: auto;
+}
+
+.figure {
+  display: inline-block;
+}
+
+.figure-img {
+  margin-bottom: 0.5rem;
+  line-height: 1;
+}
+
+.figure-caption {
+  font-size: 0.875em;
+  color: var(--bs-secondary-color);
+}
+EOF
+)"
+
+  # 6. Layer 05: Objects (Bootstrap Containers & 12-Column Responsive Grid)
+  atomic_write "${target_dir}/scss/05-objects/_containers.scss" "$(cat << 'EOF'
+@use '../01-settings' as s;
+@use '../02-tools' as t;
+
+.container,
+.container-fluid {
+  --bs-gutter-x: #{t.layout('gutter-x')};
+  --bs-gutter-y: 0;
+
+  width: 100%;
+  padding-inline: calc(var(--bs-gutter-x) * 0.5);
+  margin-inline: auto;
+}
+
+@each $bp, $max-w in s.$container-max-widths {
+  @include t.above($bp) {
+    .container {
+      max-width: $max-w;
+    }
+  }
+}
+EOF
+)"
+
+  atomic_write "${target_dir}/scss/05-objects/_grid.scss" "$(cat << 'EOF'
+@use 'sass:math';
+@use '../01-settings' as s;
+@use '../02-tools' as t;
+
+.row {
+  --bs-gutter-x: #{t.layout('gutter-x')};
+  --bs-gutter-y: 0;
+
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: calc(-1 * var(--bs-gutter-y));
+  margin-inline: calc(-0.5 * var(--bs-gutter-x));
+}
+
+.row > * {
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 100%;
+  padding-inline: calc(var(--bs-gutter-x) * 0.5);
+  margin-top: var(--bs-gutter-y);
+}
+
+.col {
+  flex: 1 0 0;
+}
+
+.col-auto {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+@for $i from 1 through 12 {
+  .col-#{$i} {
+    flex: 0 0 auto;
+    width: math.percentage(math.div($i, 12));
+  }
+}
+
+@for $i from 1 through 11 {
+  .offset-#{$i} {
+    margin-left: math.percentage(math.div($i, 12));
+  }
+}
+
+@for $i from 1 through 6 {
+  .row-cols-#{$i} > * {
+    flex: 0 0 auto;
+    width: math.percentage(math.div(1, $i));
+  }
+}
+
+@each $k, $v in s.$spacers {
+  .g-#{$k},
+  .gx-#{$k} {
+    --bs-gutter-x: #{$v};
+  }
+
+  .g-#{$k},
+  .gy-#{$k} {
+    --bs-gutter-y: #{$v};
+  }
+}
+
+@each $bp, $bp-w in s.$breakpoints {
+  @include t.above($bp) {
+    .col-#{$bp} {
+      flex: 1 0 0;
+    }
+
+    .col-#{$bp}-auto {
+      flex: 0 0 auto;
+      width: auto;
+    }
+
+    @for $i from 1 through 12 {
+      .col-#{$bp}-#{$i} {
+        flex: 0 0 auto;
+        width: math.percentage(math.div($i, 12));
+      }
+    }
+
+    @for $i from 1 through 6 {
+      .row-cols-#{$bp}-#{$i} > * {
+        flex: 0 0 auto;
+        width: math.percentage(math.div(1, $i));
+      }
+    }
+  }
+}
+EOF
+)"
+
+  # 7. Layer 06: Modular Components (Bootstrap v5.3 Minimalist Set)
+  atomic_write "${target_dir}/scss/06-components/_buttons.scss" "$(cat << 'EOF'
+@use '../01-settings' as s;
+@use '../02-tools' as t;
+
+.btn {
+  --bs-btn-padding-x: 0.75rem;
+  --bs-btn-padding-y: 0.375rem;
+  --bs-btn-font-size: 1rem;
+  --bs-btn-font-weight: 400;
+  --bs-btn-line-height: 1.5;
+  --bs-btn-color: var(--bs-body-color);
+  --bs-btn-bg: transparent;
+  --bs-btn-border-width: var(--bs-border-width);
+  --bs-btn-border-color: transparent;
+  --bs-btn-border-radius: var(--bs-border-radius);
+  --bs-btn-disabled-opacity: 0.65;
+
+  display: inline-block;
+  padding: var(--bs-btn-padding-y) var(--bs-btn-padding-x);
+  font-size: var(--bs-btn-font-size);
+  font-weight: var(--bs-btn-font-weight);
+  line-height: var(--bs-btn-line-height);
+  color: var(--bs-btn-color);
+  text-align: center;
+  text-decoration: none;
+  vertical-align: middle;
+  cursor: pointer;
+  user-select: none;
+  border: var(--bs-btn-border-width) solid var(--bs-btn-border-color);
+  border-radius: var(--bs-btn-border-radius);
+  background-color: var(--bs-btn-bg);
+  transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
 
   @include t.focus-ring;
 
   &:hover {
-    text-decoration: none;
+    color: var(--bs-btn-hover-color);
+    background-color: var(--bs-btn-hover-bg);
+    border-color: var(--bs-btn-hover-border-color);
+  }
+
+  &:disabled,
+  &.disabled {
+    pointer-events: none;
+    opacity: var(--bs-btn-disabled-opacity);
   }
 }
 
-abbr[title] {
-  cursor: help;
-  text-decoration-line: underline;
-  text-decoration-style: dotted;
-}
+@each $name, $val in s.$theme-colors {
+  $fg: t.contrast-text($val);
+  $hover-bg: t.shade($val, 15%);
 
-blockquote {
-  margin-inline-start: 2rem;
-  margin-inline-end: 0;
-  margin-block: 2rem;
-  padding: 0.4rem 0.8rem;
-  border-inline-start: 0.35rem solid var(--accent);
-  color: var(--text-light);
-  font-style: italic;
-}
-
-cite {
-  font-size: t.type-size('sm');
-  color: var(--text-light);
-  font-style: normal;
-}
-
-dt {
-  color: var(--text-light);
-}
-
-mark {
-  padding: 2px 5px;
-  border-radius: var(--standard-border-radius);
-  background-color: var(--marked);
-  color: #000000;
-}
-
-hr {
-  border: none;
-  height: 1px;
-  background: var(--border);
-  margin: 1rem auto;
-}
-
-code,
-pre,
-pre span,
-kbd,
-samp {
-  font-family: var(--mono-font);
-  color: var(--code);
-}
-
-kbd {
-  color: var(--preformatted);
-  border: 1px solid var(--preformatted);
-  border-bottom: 3px solid var(--preformatted);
-  border-radius: var(--standard-border-radius);
-  padding: 0.1rem 0.4rem;
-}
-
-pre {
-  padding: 1rem 1.4rem;
-  max-width: 100%;
-  overflow: auto;
-  color: var(--preformatted);
-  background-color: var(--accent-bg);
-  border: 1px solid var(--border);
-  border-radius: var(--standard-border-radius);
-}
-
-pre code {
-  color: var(--preformatted);
-  background: none;
-  margin: 0;
-  padding: 0;
-}
-
-@include t.mobile {
-  h1 {
-    font-size: 2.5rem;
+  .btn-#{$name} {
+    --bs-btn-color: #{$fg};
+    --bs-btn-bg: var(--bs-#{$name});
+    --bs-btn-border-color: var(--bs-#{$name});
+    --bs-btn-hover-color: #{$fg};
+    --bs-btn-hover-bg: #{$hover-bg};
+    --bs-btn-hover-border-color: #{$hover-bg};
   }
 
-  h2 {
-    font-size: 2.1rem;
+  .btn-outline-#{$name} {
+    --bs-btn-color: var(--bs-#{$name});
+    --bs-btn-border-color: var(--bs-#{$name});
+    --bs-btn-hover-color: #{$fg};
+    --bs-btn-hover-bg: var(--bs-#{$name});
+    --bs-btn-hover-border-color: var(--bs-#{$name});
   }
+}
 
-  h3 {
-    font-size: 1.75rem;
-  }
+.btn-link {
+  --bs-btn-color: var(--bs-link-color);
+  --bs-btn-hover-color: var(--bs-link-hover-color);
 
-  h4 {
+  text-decoration: underline;
+}
+
+.btn-sm {
+  --bs-btn-padding-y: 0.25rem;
+  --bs-btn-padding-x: 0.5rem;
+  --bs-btn-font-size: 0.875rem;
+  --bs-btn-border-radius: var(--bs-border-radius-sm);
+}
+
+.btn-lg {
+  --bs-btn-padding-y: 0.5rem;
+  --bs-btn-padding-x: 1rem;
+  --bs-btn-font-size: 1.25rem;
+  --bs-btn-border-radius: var(--bs-border-radius-lg);
+}
+
+.btn-group {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.btn-group > .btn:not(:last-child) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.btn-group > .btn:not(:first-child) {
+  margin-left: calc(-1 * var(--bs-border-width));
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.btn-close {
+  box-sizing: content-box;
+  width: 1em;
+  height: 1em;
+  padding: 0.25em;
+  color: var(--bs-emphasis-color);
+  background: transparent;
+  border: 0;
+  border-radius: var(--bs-border-radius);
+  opacity: 0.5;
+  cursor: pointer;
+
+  &::before {
+    content: '\00D7';
     font-size: 1.25rem;
+    line-height: 1;
+  }
+
+  &:hover {
+    opacity: 0.85;
   }
 }
 EOF
 )"
 
-  atomic_write "${target_dir}/scss/04-elements/_interactive.scss" "$(cat << 'EOF'
+  atomic_write "${target_dir}/scss/06-components/_forms.scss" "$(cat << 'EOF'
 @use '../02-tools' as t;
 
-/// Classless buttons, forms, details, tables, figures, and media.
-button,
-.button,
-a.button,
-input[type='submit'],
-input[type='reset'],
-input[type='button'] {
-  border: 1px solid var(--accent);
-  background-color: var(--accent);
-  color: var(--accent-text);
-  padding: 0.5rem 0.9rem;
-  text-decoration: none;
-  line-height: normal;
-  border-radius: var(--standard-border-radius);
-  font-size: inherit;
-  font-family: inherit;
-  display: inline-block;
+.form-label {
+  margin-bottom: 0.5rem;
+}
 
-  @include t.focus-ring;
+.form-text {
+  margin-top: 0.25rem;
+  font-size: 0.875em;
+  color: var(--bs-secondary-color);
+}
 
-  &:hover:not(:disabled, [aria-disabled='true']) {
-    background-color: var(--accent-hover);
-    border-color: var(--accent-hover);
-    cursor: pointer;
+.form-control,
+.form-select {
+  display: block;
+  width: 100%;
+  padding: 0.375rem 0.75rem;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--bs-body-color);
+  background-color: var(--bs-body-bg);
+  background-clip: padding-box;
+  border: var(--bs-border-width) solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+
+  &:focus {
+    color: var(--bs-body-color);
+    background-color: var(--bs-body-bg);
+    border-color: var(--bs-primary);
+    outline: 0;
+    box-shadow: 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color);
+  }
+
+  &:disabled {
+    background-color: var(--bs-secondary-bg);
+    opacity: 1;
   }
 }
 
-button:disabled,
-.button[aria-disabled='true'],
-input:disabled,
-textarea:disabled,
-select:disabled {
-  cursor: not-allowed;
-  background-color: var(--disabled);
-  border-color: var(--disabled);
-  color: var(--text-light);
+.form-control-sm,
+.form-select-sm {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+  border-radius: var(--bs-border-radius-sm);
 }
 
-input[type='file'] {
-  border: 0;
+.form-control-lg,
+.form-select-lg {
+  padding: 0.5rem 1rem;
+  font-size: 1.25rem;
+  border-radius: var(--bs-border-radius-lg);
 }
 
-textarea,
-select,
-input:not([type='submit'], [type='reset'], [type='button']) {
-  font-size: inherit;
-  font-family: inherit;
-  padding: 0.5rem;
-  margin-bottom: 0.5rem;
-  color: var(--text);
-  background-color: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--standard-border-radius);
-  box-shadow: none;
-  max-width: 100%;
-  display: inline-block;
+.form-check {
+  display: block;
+  min-height: 1.5rem;
+  padding-left: 1.5em;
+  margin-bottom: 0.125rem;
+}
+
+.form-check-input {
+  float: left;
+  width: 1em;
+  height: 1em;
+  margin-top: 0.25em;
+  margin-left: -1.5em;
+  accent-color: var(--bs-primary);
 
   @include t.focus-ring;
 }
 
-label {
-  display: block;
+.form-check-inline {
+  display: inline-block;
+  margin-right: 1rem;
 }
 
-textarea:not([cols]) {
+.form-range {
+  width: 100%;
+  accent-color: var(--bs-primary);
+}
+
+.input-group {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
   width: 100%;
 }
 
-select:not([multiple]) {
-  background-image:
-    linear-gradient(45deg, transparent 49%, var(--text) 51%),
-    linear-gradient(135deg, var(--text) 51%, transparent 49%);
-  background-position: calc(100% - 15px), calc(100% - 10px);
-  background-size: 5px 5px, 5px 5px;
-  background-repeat: no-repeat;
-  padding-inline-end: 25px;
-}
-
-input[type='checkbox'],
-input[type='radio'] {
-  vertical-align: middle;
+.input-group > .form-control,
+.input-group > .form-select {
   position: relative;
-  width: min-content;
+  flex: 1 1 auto;
+  width: 1%;
+  min-width: 0;
 }
 
-input[type='checkbox'] + label,
-input[type='radio'] + label {
-  display: inline-block;
+.input-group-text {
+  display: flex;
+  align-items: center;
+  padding: 0.375rem 0.75rem;
+  font-size: 1rem;
+  color: var(--bs-body-color);
+  background-color: var(--bs-tertiary-bg);
+  border: var(--bs-border-width) solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
 }
 
-input[type='radio'] {
-  border-radius: 100%;
+.input-group > :not(:last-child) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
 }
 
-input[type='checkbox']:checked,
-input[type='radio']:checked {
-  background-color: var(--accent);
-  border-color: var(--accent);
+.input-group > :not(:first-child) {
+  margin-left: calc(-1 * var(--bs-border-width));
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
 }
 
-input[type='checkbox']:checked::after {
-  content: ' ';
-  width: 0.18em;
-  height: 0.32em;
-  border-radius: 0;
-  position: absolute;
-  top: 0.05em;
-  left: 0.17em;
-  background-color: transparent;
-  border-right: solid var(--bg) 0.08em;
-  border-bottom: solid var(--bg) 0.08em;
-  font-size: 1.8em;
-  transform: rotate(45deg);
+/// Validation & Law 2 explicit data-state hooks
+.is-valid,
+[data-state='success'] .form-control {
+  border-color: var(--bs-form-valid-border-color);
 }
 
-input[type='radio']:checked::after {
-  content: ' ';
-  width: 0.25em;
-  height: 0.25em;
-  border-radius: 100%;
-  position: absolute;
-  top: 0.125em;
-  background-color: var(--bg);
-  left: 0.125em;
-  font-size: 32px;
+.is-invalid,
+[data-state='error'] .form-control {
+  border-color: var(--bs-form-invalid-border-color);
 }
 
-input[type='range'] {
-  vertical-align: middle;
-  padding: 0;
+.valid-feedback {
+  width: 100%;
+  margin-top: 0.25rem;
+  font-size: 0.875em;
+  color: var(--bs-form-valid-color);
+}
+
+.invalid-feedback {
+  width: 100%;
+  margin-top: 0.25rem;
+  font-size: 0.875em;
+  color: var(--bs-form-invalid-color);
+}
+EOF
+)"
+
+  atomic_write "${target_dir}/scss/06-components/_tables.scss" "$(cat << 'EOF'
+.table {
+  width: 100%;
+  margin-bottom: 1rem;
+  vertical-align: top;
+  color: var(--bs-emphasis-color);
+  border-color: var(--bs-border-color);
+}
+
+.table th,
+.table td {
+  padding: 0.5rem;
+  background-color: var(--bs-body-bg);
+  border-bottom: var(--bs-border-width) solid var(--bs-border-color);
+}
+
+.table-sm th,
+.table-sm td {
+  padding: 0.25rem;
+}
+
+.table-bordered th,
+.table-bordered td {
+  border: var(--bs-border-width) solid var(--bs-border-color);
+}
+
+.table-borderless th,
+.table-borderless td {
   border: 0;
 }
 
-input[type='color'] {
-  height: 2.5rem;
-  padding: 0.2rem;
+.table-striped tbody tr:nth-of-type(odd) {
+  background-color: rgba(var(--bs-emphasis-color-rgb), 0.05);
 }
 
-details {
-  padding: 0.7rem 1rem;
-  background-color: var(--accent-bg);
-  border: 1px solid var(--border);
-  border-radius: var(--standard-border-radius);
-  margin-bottom: 1rem;
+.table-striped tr:nth-of-type(odd) > td {
+  background-color: rgba(var(--bs-emphasis-color-rgb), 0.05);
 }
 
-summary {
-  cursor: pointer;
-  font-weight: bold;
-  padding: 0.7rem 1rem;
-  margin: -0.7rem -1rem;
-  word-break: break-all;
+.table-hover tr:hover > td {
+  background-color: rgba(var(--bs-emphasis-color-rgb), 0.075);
 }
 
-details[open] > summary {
-  margin-bottom: 0.5rem;
-}
-
-details[open] > :last-child {
-  margin-bottom: 0;
-}
-
-table {
-  border-collapse: collapse;
-  margin: 1.5rem 0;
-}
-
-figure > table {
-  width: max-content;
-  margin: 0;
-}
-
-td,
-th {
-  border: 1px solid var(--border);
-  text-align: start;
-  padding: 0.5rem;
-}
-
-th {
-  background-color: var(--accent-bg);
-  font-weight: bold;
-}
-
-tr:nth-child(even) {
-  background-color: var(--accent-bg);
-}
-
-table caption {
-  font-weight: bold;
-  margin-bottom: 0.5rem;
-}
-
-img,
-video {
-  max-width: 100%;
-  height: auto;
-  border-radius: var(--standard-border-radius);
-}
-
-figure {
-  margin: 0;
-  display: block;
+.table-responsive {
   overflow-x: auto;
 }
-
-figure > img,
-figure > picture > img {
-  display: block;
-  margin-inline: auto;
-}
-
-figcaption {
-  text-align: center;
-  font-size: t.type-size('sm');
-  color: var(--text-light);
-  margin-block: 1rem;
-}
-
-progress {
-  width: 100%;
-  height: 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--standard-border-radius);
-  overflow: hidden;
-}
-
-dialog {
-  background-color: var(--bg);
-  color: var(--text);
-  max-width: 40rem;
-  margin: auto;
-}
-
-dialog::backdrop {
-  background-color: var(--bg);
-  opacity: 0.8;
-}
-
-/// Law 2: Explicit data-state feedback on forms/fields
-[data-state='error'] input {
-  border-color: var(--code);
-}
-
-[data-state='success'] input {
-  border-color: var(--accent);
-}
-
-@include t.mobile {
-  textarea,
-  select,
-  input:not([type='checkbox'], [type='radio']) {
-    width: 100%;
-  }
-
-  dialog {
-    max-width: 100%;
-    margin: auto 1em;
-  }
-}
 EOF
 )"
 
-  # 6. Layer 06: Optional Components (Manifest-Driven)
-  atomic_write "${target_dir}/scss/06-components/_notice.scss" "$(cat << 'EOF'
-/// Optional callout notice box (matches classless aesthetic).
-.notice {
-  background: var(--accent-bg);
-  border: 2px solid var(--border);
-  border-radius: var(--standard-border-radius);
-  padding: 1.5rem;
-  margin: 2rem 0;
-}
-
-.notice[data-state='active'] {
-  border-color: var(--accent);
-}
-EOF
-)"
-
-  # 7. Layer 07: Utilities
-  atomic_write "${target_dir}/scss/07-utilities/_accessibility.scss" "$(cat << 'EOF'
+  atomic_write "${target_dir}/scss/06-components/_nav.scss" "$(cat << 'EOF'
 @use '../02-tools' as t;
 
-.u-sr-only {
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  padding-left: 0;
+  margin-bottom: 0;
+  list-style: none;
+}
+
+.nav-link {
+  display: block;
+  padding: 0.5rem 1rem;
+  color: var(--bs-link-color);
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out;
+
+  @include t.focus-ring;
+
+  &:hover {
+    color: var(--bs-link-hover-color);
+  }
+
+  &.disabled {
+    color: var(--bs-secondary-color);
+    pointer-events: none;
+  }
+}
+
+.nav-tabs {
+  border-bottom: var(--bs-border-width) solid var(--bs-border-color);
+}
+
+.nav-tabs .nav-link {
+  margin-bottom: calc(-1 * var(--bs-border-width));
+  border: var(--bs-border-width) solid transparent;
+  border-top-left-radius: var(--bs-border-radius);
+  border-top-right-radius: var(--bs-border-radius);
+
+  &.active {
+    color: var(--bs-emphasis-color);
+    background-color: var(--bs-body-bg);
+    border-color: var(--bs-border-color) var(--bs-border-color) var(--bs-body-bg);
+  }
+}
+
+.nav-pills .nav-link {
+  border-radius: var(--bs-border-radius);
+
+  &.active {
+    color: #ffffff;
+    background-color: var(--bs-primary);
+  }
+}
+
+.nav-underline {
+  gap: 1rem;
+}
+
+.nav-underline .nav-link {
+  padding-inline: 0;
+  border-bottom: 0.125rem solid transparent;
+
+  &.active {
+    font-weight: 700;
+    color: var(--bs-emphasis-color);
+    border-bottom-color: currentcolor;
+  }
+}
+
+.navbar {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 0.5rem;
+}
+
+.navbar > .container,
+.navbar > .container-fluid {
+  display: flex;
+  flex-wrap: inherit;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.navbar-brand {
+  padding-block: 0.3125rem;
+  margin-right: 1rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--bs-emphasis-color);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.navbar-nav {
+  display: flex;
+  flex-flow: row wrap;
+  gap: 0.5rem;
+  padding-left: 0;
+  margin-bottom: 0;
+  list-style: none;
+}
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0;
+  margin-bottom: 1rem;
+  list-style: none;
+}
+
+.breadcrumb-item + .breadcrumb-item {
+  padding-left: 0.5rem;
+
+  &::before {
+    float: left;
+    padding-right: 0.5rem;
+    color: var(--bs-secondary-color);
+    content: '/';
+  }
+}
+
+.breadcrumb-item.active {
+  color: var(--bs-secondary-color);
+}
+
+.pagination {
+  display: flex;
+  padding-left: 0;
+  list-style: none;
+}
+
+.page-link {
+  position: relative;
+  display: block;
+  padding: 0.375rem 0.75rem;
+  color: var(--bs-link-color);
+  text-decoration: none;
+  background-color: var(--bs-body-bg);
+  border: var(--bs-border-width) solid var(--bs-border-color);
+
+  &:hover {
+    background-color: var(--bs-tertiary-bg);
+  }
+}
+
+.page-item:not(:first-child) .page-link {
+  margin-left: calc(-1 * var(--bs-border-width));
+}
+
+.page-item:first-child .page-link {
+  border-top-left-radius: var(--bs-border-radius);
+  border-bottom-left-radius: var(--bs-border-radius);
+}
+
+.page-item:last-child .page-link {
+  border-top-right-radius: var(--bs-border-radius);
+  border-bottom-right-radius: var(--bs-border-radius);
+}
+
+.page-item.active .page-link {
+  z-index: 3;
+  color: #ffffff;
+  background-color: var(--bs-primary);
+  border-color: var(--bs-primary);
+}
+EOF
+)"
+
+  atomic_write "${target_dir}/scss/06-components/_cards.scss" "$(cat << 'EOF'
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--bs-body-color);
+  overflow-wrap: break-word;
+  background-color: var(--bs-body-bg);
+  background-clip: border-box;
+  border: var(--bs-border-width) solid var(--bs-border-color-translucent);
+  border-radius: var(--bs-border-radius);
+}
+
+.card-body {
+  flex: 1 1 auto;
+  padding: 1rem;
+}
+
+.card-title {
+  margin-bottom: 0.5rem;
+}
+
+.card-subtitle {
+  margin-top: -0.25rem;
+  margin-bottom: 0.5rem;
+  color: var(--bs-secondary-color);
+}
+
+.card-header {
+  padding: 0.5rem 1rem;
+  background-color: rgba(var(--bs-body-color-rgb), 0.03);
+  border-bottom: var(--bs-border-width) solid var(--bs-border-color-translucent);
+  border-top-left-radius: calc(var(--bs-border-radius) - var(--bs-border-width));
+  border-top-right-radius: calc(var(--bs-border-radius) - var(--bs-border-width));
+}
+
+.card-footer {
+  padding: 0.5rem 1rem;
+  background-color: rgba(var(--bs-body-color-rgb), 0.03);
+  border-top: var(--bs-border-width) solid var(--bs-border-color-translucent);
+  border-bottom-left-radius: calc(var(--bs-border-radius) - var(--bs-border-width));
+  border-bottom-right-radius: calc(var(--bs-border-radius) - var(--bs-border-width));
+}
+
+.list-group {
+  display: flex;
+  flex-direction: column;
+  padding-left: 0;
+  margin-bottom: 0;
+  border-radius: var(--bs-border-radius);
+}
+
+.list-group-item {
+  position: relative;
+  display: block;
+  padding: 0.5rem 1rem;
+  color: var(--bs-body-color);
+  text-decoration: none;
+  background-color: var(--bs-body-bg);
+  border: var(--bs-border-width) solid var(--bs-border-color);
+
+  &:first-child {
+    border-top-left-radius: inherit;
+    border-top-right-radius: inherit;
+  }
+
+  &:last-child {
+    border-bottom-left-radius: inherit;
+    border-bottom-right-radius: inherit;
+  }
+
+  &.active {
+    z-index: 2;
+    color: #ffffff;
+    background-color: var(--bs-primary);
+    border-color: var(--bs-primary);
+  }
+}
+
+.list-group-item + .list-group-item {
+  border-top-width: 0;
+}
+
+.list-group-flush {
+  border-radius: 0;
+}
+
+.list-group-flush > .list-group-item {
+  border-width: 0 0 var(--bs-border-width);
+}
+EOF
+)"
+
+  atomic_write "${target_dir}/scss/06-components/_feedback.scss" "$(cat << 'EOF'
+@use '../01-settings' as s;
+
+.alert {
+  position: relative;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  color: var(--bs-alert-color, inherit);
+  background-color: var(--bs-alert-bg, transparent);
+  border: var(--bs-border-width) solid var(--bs-alert-border-color, transparent);
+  border-radius: var(--bs-border-radius);
+}
+
+@each $name, $val in s.$theme-colors {
+  .alert-#{$name} {
+    --bs-alert-color: var(--bs-#{$name}-text-emphasis);
+    --bs-alert-bg: var(--bs-#{$name}-bg-subtle);
+    --bs-alert-border-color: var(--bs-#{$name}-border-subtle);
+  }
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.35em 0.65em;
+  font-size: 0.75em;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffffff;
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: baseline;
+  border-radius: var(--bs-border-radius);
+}
+
+.progress {
+  display: flex;
+  height: 1rem;
+  overflow: hidden;
+  font-size: 0.75rem;
+  background-color: var(--bs-secondary-bg);
+  border-radius: var(--bs-border-radius);
+}
+
+.progress-bar {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  color: #ffffff;
+  text-align: center;
+  white-space: nowrap;
+  background-color: var(--bs-primary);
+  transition: width 0.6s ease;
+}
+
+@keyframes spinner-border {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinner-border {
+  display: inline-block;
+  width: 2rem;
+  height: 2rem;
+  vertical-align: -0.125em;
+  border: 0.25em solid currentcolor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: 0.75s linear infinite spinner-border;
+}
+
+.spinner-border-sm {
+  width: 1rem;
+  height: 1rem;
+  border-width: 0.2em;
+}
+
+.placeholder {
+  display: inline-block;
+  min-height: 1em;
+  vertical-align: middle;
+  background-color: currentcolor;
+  opacity: 0.35;
+  border-radius: var(--bs-border-radius-sm);
+}
+EOF
+)"
+
+  atomic_write "${target_dir}/scss/06-components/_overlays.scss" "$(cat << 'EOF'
+/// Minimalist Bootstrap Accordion, Toast, and Native-Dialog Modal.
+.accordion-item {
+  color: var(--bs-body-color);
+  background-color: var(--bs-body-bg);
+  border: var(--bs-border-width) solid var(--bs-border-color);
+
+  &:first-of-type {
+    border-top-left-radius: var(--bs-border-radius);
+    border-top-right-radius: var(--bs-border-radius);
+  }
+
+  &:last-of-type {
+    border-bottom-left-radius: var(--bs-border-radius);
+    border-bottom-right-radius: var(--bs-border-radius);
+  }
+
+  &:not(:first-of-type) {
+    border-top: 0;
+  }
+}
+
+.accordion-summary {
+  padding: 1rem 1.25rem;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  &::after {
+    content: '+';
+    font-weight: 700;
+  }
+}
+
+.accordion-item[open] .accordion-summary {
+  color: var(--bs-primary-text-emphasis);
+  background-color: var(--bs-primary-bg-subtle);
+  border-bottom: var(--bs-border-width) solid var(--bs-border-color);
+
+  &::after {
+    content: '\2212';
+  }
+}
+
+.accordion-body {
+  padding: 1rem 1.25rem;
+}
+
+.toast {
+  width: 350px;
+  max-width: 100%;
+  font-size: 0.875rem;
+  background-color: rgba(var(--bs-body-bg-rgb), 0.92);
+  border: var(--bs-border-width) solid var(--bs-border-color-translucent);
+  box-shadow: var(--bs-box-shadow);
+  border-radius: var(--bs-border-radius);
+}
+
+.toast-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  color: var(--bs-secondary-color);
+  border-bottom: var(--bs-border-width) solid var(--bs-border-color-translucent);
+}
+
+.toast-body {
+  padding: 0.75rem;
+}
+
+.modal-native {
+  width: min(500px, 92vw);
+  padding: 0;
+  color: var(--bs-body-color);
+  background-color: var(--bs-body-bg);
+  border: var(--bs-border-width) solid var(--bs-border-color-translucent);
+  border-radius: var(--bs-border-radius-lg);
+  box-shadow: var(--bs-box-shadow-lg);
+
+  &::backdrop {
+    background-color: rgba(0, 0, 0, 0.5);
+  }
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem;
+  border-bottom: var(--bs-border-width) solid var(--bs-border-color);
+}
+
+.modal-body {
+  padding: 1rem;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-top: var(--bs-border-width) solid var(--bs-border-color);
+}
+EOF
+)"
+
+  # 8. Layer 07: Utilities (Minimalist Bootstrap Utility API + Accessibility)
+  atomic_write "${target_dir}/scss/07-utilities/_utilities.scss" "$(cat << 'EOF'
+@use '../01-settings' as s;
+@use '../02-tools' as t;
+
+/// Display & Flex helpers
+@each $val in (none, inline, inline-block, block, grid, flex, inline-flex) {
+  .d-#{$val} {
+    display: $val !important;
+  }
+}
+
+.flex-row { flex-direction: row !important; }
+.flex-column { flex-direction: column !important; }
+.flex-wrap { flex-wrap: wrap !important; }
+.justify-content-start { justify-content: flex-start !important; }
+.justify-content-center { justify-content: center !important; }
+.justify-content-between { justify-content: space-between !important; }
+.justify-content-end { justify-content: flex-end !important; }
+.align-items-center { align-items: center !important; }
+.align-items-start { align-items: flex-start !important; }
+
+.hstack {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  align-self: stretch;
+}
+
+.vstack {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-self: stretch;
+}
+
+/// Spacing & Gap utilities (0-5)
+@each $k, $v in s.$spacers {
+  .m-#{$k} { margin: $v !important; }
+  .mt-#{$k} { margin-top: $v !important; }
+  .mb-#{$k} { margin-bottom: $v !important; }
+  .ms-#{$k} { margin-left: $v !important; }
+  .me-#{$k} { margin-right: $v !important; }
+  .mx-#{$k} { margin-inline: $v !important; }
+  .my-#{$k} { margin-block: $v !important; }
+  .p-#{$k} { padding: $v !important; }
+  .pt-#{$k} { padding-top: $v !important; }
+  .pb-#{$k} { padding-bottom: $v !important; }
+  .px-#{$k} { padding-inline: $v !important; }
+  .py-#{$k} { padding-block: $v !important; }
+  .gap-#{$k} { gap: $v !important; }
+}
+
+.mx-auto { margin-inline: auto !important; }
+.ms-auto { margin-left: auto !important; }
+
+/// Sizing, Borders, Radii & Shadows
+.w-25 { width: 25% !important; }
+.w-50 { width: 50% !important; }
+.w-75 { width: 75% !important; }
+.w-100 { width: 100% !important; }
+.border { border: var(--bs-border-width) var(--bs-border-style) var(--bs-border-color) !important; }
+.border-bottom { border-bottom: var(--bs-border-width) var(--bs-border-style) var(--bs-border-color) !important; }
+.border-top { border-top: var(--bs-border-width) var(--bs-border-style) var(--bs-border-color) !important; }
+.rounded { border-radius: var(--bs-border-radius) !important; }
+.rounded-pill { border-radius: var(--bs-border-radius-pill) !important; }
+.rounded-circle { border-radius: 50% !important; }
+.shadow-sm { box-shadow: var(--bs-box-shadow-sm) !important; }
+.shadow { box-shadow: var(--bs-box-shadow) !important; }
+.shadow-lg { box-shadow: var(--bs-box-shadow-lg) !important; }
+
+/// Semantic Text & Background Utilities
+@each $name, $val in s.$theme-colors {
+  $fg: t.contrast-text($val);
+
+  .text-#{$name} {
+    color: var(--bs-#{$name}) !important;
+  }
+
+  .bg-#{$name} {
+    background-color: var(--bs-#{$name}) !important;
+  }
+
+  .bg-#{$name}-subtle {
+    background-color: var(--bs-#{$name}-bg-subtle) !important;
+  }
+
+  .text-bg-#{$name} {
+    color: #{$fg} !important;
+    background-color: var(--bs-#{$name}) !important;
+  }
+}
+
+.bg-body-tertiary { background-color: var(--bs-tertiary-bg) !important; }
+.bg-body-secondary { background-color: var(--bs-secondary-bg) !important; }
+
+.text-body-secondary,
+.text-muted { color: var(--bs-secondary-color) !important; }
+
+/// Typography Utilities
+.fw-light { font-weight: 300 !important; }
+.fw-normal { font-weight: 400 !important; }
+.fw-semibold { font-weight: 600 !important; }
+.fw-bold { font-weight: 700 !important; }
+.text-start { text-align: left !important; }
+.text-center { text-align: center !important; }
+.text-end { text-align: right !important; }
+.text-decoration-none { text-decoration: none !important; }
+
+.text-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/// Accessibility Utilities
+.visually-hidden {
   @include t.visually-hidden;
 }
 
@@ -1077,52 +1953,49 @@ EOF
     width: auto;
     height: auto;
     clip: auto;
-    z-index: 999;
+    z-index: 1100;
     padding: 0.5rem 1rem;
-    background-color: var(--accent);
-    color: var(--accent-text);
-    border-radius: var(--standard-border-radius);
+    color: #ffffff;
+    background-color: var(--bs-primary);
+    border-radius: var(--bs-border-radius);
   }
 }
 EOF
 )"
 
-  # 8. Entry Points
+  # 9. Entry Points
   atomic_write "${target_dir}/scss/main.scss" "$(render_main_scss "${target_dir}/components.manifest")"
 
   atomic_write "${target_dir}/scss/styleguide.scss" "$(cat << 'EOF'
 .sg-toolbar {
-  grid-column: 1 / -1;
   position: sticky;
   top: 0;
-  z-index: 200;
+  z-index: 1030;
   padding: 0.5rem 1rem;
-  background-color: var(--text);
-  color: var(--bg);
+  background-color: #212529;
+  color: #f8f9fa;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 0.75rem;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
-.sg-toolbar label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin: 0;
-}
-
-.sg-toolbar input {
-  margin: 0;
-  padding: 0;
-  width: auto;
+.sg-grid-box {
+  padding: 0.5rem;
+  background-color: var(--bs-primary-bg-subtle);
+  border: 1px solid var(--bs-primary-border-subtle);
+  color: var(--bs-primary-text-emphasis);
+  border-radius: var(--bs-border-radius-sm);
+  text-align: center;
+  font-family: var(--bs-font-monospace);
+  font-size: 0.8rem;
 }
 EOF
 )"
 
-  # 9. Stylelint Config (Enforces Notebook Sass Standards)
+  # 10. Stylelint Config (Enforces Notebook Sass Standards + Bootstrap --bs-*-rgb compatibility)
   atomic_write "${target_dir}/.stylelintrc.json" "$(cat << 'EOF'
 {
   "extends": ["stylelint-config-standard-scss"],
@@ -1132,6 +2005,8 @@ EOF
     "selector-max-compound-selectors": 3,
     "at-rule-disallowed-list": ["extend", "import"],
     "no-descending-specificity": null,
+    "color-function-notation": null,
+    "alpha-value-notation": null,
     "color-hex-length": "long",
     "media-feature-range-notation": "prefix",
     "value-keyword-case": ["lower", { "ignoreKeywords": ["BlinkMacSystemFont"] }],
@@ -1143,172 +2018,258 @@ EOF
 EOF
 )"
 
-  # 10. Classless HTML5 Kitchen Sink (Zero-Class Defaults + Live Theme/Dark Toggle)
+  # 11. Complete Bootstrap-Inspired Minimalist Kitchen Sink (index.html)
   atomic_write "${target_dir}/index.html" "$(cat << 'EOF'
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="light">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>XYZ Labs — Classless SCSS Kitchen Sink</title>
+  <title>XYZ Labs — Minimalist Bootstrap-Inspired SCSS</title>
   <link id="theme-stylesheet" rel="stylesheet" href="dist/current/main.css" />
   <link rel="stylesheet" href="dist/current/styleguide.css" />
 </head>
 <body>
   <a href="#main-content" class="u-skip-link">Skip to main content</a>
 
-  <!-- Live Token Lab (Only place using a styleguide class) -->
-  <div class="sg-toolbar" role="region" aria-label="Live token tweaker">
-    <strong>XYZ Classless Lab:</strong>
-    <label>Accent <input type="color" value="#0d47a1" oninput="setToken('--accent', this.value)" /></label>
-    <label>Surface <input type="color" value="#f5f7ff" oninput="setToken('--accent-bg', this.value)" /></label>
-    <label>Radius <input type="range" min="0" max="16" step="1" value="5" oninput="setToken('--standard-border-radius', this.value + 'px')" /></label>
-    <button type="button" onclick="toggleScheme()">Toggle Light/Dark</button>
+  <!-- Live Token & Theme Lab -->
+  <aside class="sg-toolbar" aria-label="Live token lab">
+    <strong>XYZ Bootstrap Lab:</strong>
+    <label>Primary <input type="color" value="#0d6efd" oninput="setToken('--bs-primary', this.value)" /></label>
+    <label>Radius <input type="range" min="0" max="1.25" step="0.125" value="0.375" oninput="setToken('--bs-border-radius', this.value + 'rem')" /></label>
+    <button type="button" class="btn btn-sm btn-outline-light" onclick="toggleTheme()">Toggle Light / Dark</button>
     <span id="active-theme-label">Theme: <code>core</code></span>
-  </div>
+  </aside>
 
-  <!-- Pure Classless Semantic Header & Navigation -->
-  <header>
-    <nav aria-label="Primary">
-      <a href="#typography" aria-current="page">Typography</a>
-      <a href="#layout">Layout</a>
-      <a href="#tables">Tables</a>
-      <a href="#forms">Forms</a>
-      <a href="#interactive">Interactive</a>
-    </nav>
-    <h1>XYZ Labs Classless UI</h1>
-    <p>Write clean, semantic HTML with zero class clutter. Automatic dark mode, centered reading measure, and client themes built in.</p>
-  </header>
+  <!-- Navbar -->
+  <nav class="navbar bg-body-tertiary border-bottom mb-4" aria-label="Primary">
+    <div class="container">
+      <a class="navbar-brand" href="#">XYZ Labs</a>
+      <ul class="navbar-nav">
+        <li><a class="nav-link" href="#grid">Grid</a></li>
+        <li><a class="nav-link" href="#buttons">Buttons</a></li>
+        <li><a class="nav-link" href="#forms">Forms</a></li>
+        <li><a class="nav-link" href="#cards">Cards</a></li>
+        <li><a class="nav-link" href="#feedback">Feedback</a></li>
+      </ul>
+    </div>
+  </nav>
 
-  <main id="main-content">
+  <main id="main-content" class="container pb-5">
 
-    <section id="typography">
-      <h2>Typography &amp; Inline Elements</h2>
-      <aside>
-        <p><strong>Aside Note:</strong> Floats right on desktop and stacks cleanly at 100% width below <code>720px</code>.</p>
-      </aside>
-      <p>
-        Plain semantic paragraphs look great immediately. Mix in <a href="#forms">links</a>,
-        <strong>strong text</strong>, <em>emphasis</em>, <mark>highlighted marks</mark>,
-        <abbr title="Single Source of Truth">SSOT</abbr> abbreviations, inline <code>--accent</code> tokens,
-        and <kbd>Ctrl</kbd> + <kbd>K</kbd> shortcuts.
+    <!-- 1. Typography & Breadcrumb -->
+    <section class="mb-5">
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="#">XYZ Labs</a></li>
+          <li class="breadcrumb-item"><a href="#">Design System</a></li>
+          <li class="breadcrumb-item active" aria-current="page">Bootstrap Minimal Core</li>
+        </ol>
+      </nav>
+      <h1 class="display-5 fw-semibold">Minimalist Modular Bootstrap</h1>
+      <p class="lead text-body-secondary">
+        All the familiar Bootstrap v5.3 classes, tokens, and <code>[data-bs-theme]</code> dark mode—rebuilt in clean, opt-in ITCSS SCSS.
       </p>
-      <h3>Heading 3</h3>
-      <h4>Heading 4</h4>
-      <h5>Heading 5</h5>
-      <h6>Heading 6</h6>
-      <blockquote>
-        <p>“Simplicity is about subtracting the obvious and adding the meaningful.”</p>
-        <p><cite>— XYZ Labs Design Principles</cite></p>
-      </blockquote>
-      <pre><code>./xyz-scss-gen.sh add-theme emerald-studio ./xyz-classless --primary=#0f766e</code></pre>
-      <dl>
-        <dt>Law 1</dt>
-        <dd>One owner per piece of state (Single Source of Truth).</dd>
-        <dt>Law 4</dt>
-        <dd>Atomic &amp; idempotent builds via <code>dist/current</code> symlink swap.</dd>
-      </dl>
-    </section>
-
-    <section id="layout">
-      <h2>Articles, Figures &amp; Notice Box</h2>
-      <article>
-        <h3>Classless &lt;article&gt; Card</h3>
-        <p>Drop content inside an <code>&lt;article&gt;</code> tag and it automatically receives crisp borders, padding, and radius.</p>
-        <a class="button" href="#forms">Anchor .button</a>
-      </article>
-      <div class="notice">
-        <strong>.notice Callout:</strong> One optional helper class for highlighting key messages or status updates.
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <span class="badge text-bg-primary">Primary</span>
+        <span class="badge text-bg-secondary">Secondary</span>
+        <span class="badge text-bg-success">Success</span>
+        <span class="badge text-bg-info">Info</span>
+        <span class="badge text-bg-warning">Warning</span>
+        <span class="badge text-bg-danger">Danger</span>
+        <span class="badge rounded-pill text-bg-dark">Pill Badge</span>
       </div>
-      <figure>
-        <img alt="Fluid placeholder"
-             src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='160'%3E%3Crect width='100%25' height='100%25' fill='%230d47a1'/%3E%3Ctext x='50%25' y='54%25' font-family='sans-serif' font-size='20' fill='%23ffffff' text-anchor='middle'%3EResponsive &lt;figure&gt; + &lt;img&gt;%3C/text%3E%3C/svg%3E" />
-        <figcaption>Centered &lt;figcaption&gt; with automatic rounded corners.</figcaption>
-      </figure>
     </section>
 
-    <section id="tables">
-      <h2>Classless Tables</h2>
-      <figure>
-        <table>
-          <caption>Automatically Striped &amp; Bordered Table</caption>
-          <thead>
-            <tr><th>Theme</th><th>Primary</th><th>Radius</th><th>Mode</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>Core</td><td><code>#0d47a1</code></td><td>5px</td><td>Auto Light/Dark</td></tr>
-            <tr><td>Emerald Studio</td><td><code>#0f766e</code></td><td>8px</td><td>Auto Light/Dark</td></tr>
-            <tr><td>Mono Ink</td><td><code>#18181b</code></td><td>2px</td><td>Auto Light/Dark</td></tr>
-          </tbody>
-        </table>
-      </figure>
+    <!-- 2. 12-Column Responsive Grid -->
+    <section id="grid" class="mb-5">
+      <h2 class="h4 border-bottom pb-2 mb-3">12-Column Responsive Grid</h2>
+      <div class="row g-3 mb-3">
+        <div class="col-12 col-md-4"><div class="sg-grid-box">.col-12 .col-md-4</div></div>
+        <div class="col-12 col-md-4"><div class="sg-grid-box">.col-12 .col-md-4</div></div>
+        <div class="col-12 col-md-4"><div class="sg-grid-box">.col-12 .col-md-4</div></div>
+      </div>
+      <div class="row g-3">
+        <div class="col-12 col-lg-8"><div class="sg-grid-box">.col-12 .col-lg-8</div></div>
+        <div class="col-12 col-lg-4"><div class="sg-grid-box">.col-12 .col-lg-4</div></div>
+      </div>
     </section>
 
-    <section id="forms">
-      <h2>Classless Forms (with Law 2 Explicit State)</h2>
-      <form id="demo-form" novalidate>
-        <fieldset>
-          <legend>Project Inquiry</legend>
-          <p id="fsm-wrap" data-state="idle">
-            <label for="client-name">Client Name</label>
-            <input type="text" id="client-name" placeholder="e.g. Acme Studio" />
-            <small id="fsm-msg">State: <code>idle</code> (min 3 characters)</small>
-          </p>
-          <p>
-            <label for="client-email">Email</label>
-            <input type="email" id="client-email" placeholder="hello@acme.dev" />
-          </p>
-          <p>
-            <label for="client-tier">Package</label>
-            <select id="client-tier">
-              <option>Starter Site</option>
-              <option>Agency Brand System</option>
-              <option>Custom Shopify Theme</option>
-            </select>
-          </p>
-          <p>
-            <label for="client-brief">Brief</label>
-            <textarea id="client-brief" rows="3" placeholder="Tell us what you are building..."></textarea>
-          </p>
-          <p>
-            <input type="checkbox" id="chk-1" checked />
-            <label for="chk-1">Include automatic dark mode</label>
-          </p>
-          <p>
-            <input type="radio" name="r" id="rad-1" checked />
-            <label for="rad-1">Minimalist</label>
-            <input type="radio" name="r" id="rad-2" />
-            <label for="rad-2">Editorial</label>
-          </p>
-          <p>
-            <button type="submit">Validate &amp; Submit</button>
-            <button type="reset">Reset</button>
-            <button type="button" disabled>Disabled</button>
-          </p>
-        </fieldset>
+    <!-- 3. Buttons & Button Groups -->
+    <section id="buttons" class="mb-5">
+      <h2 class="h4 border-bottom pb-2 mb-3">Buttons &amp; Groups</h2>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <button type="button" class="btn btn-primary">Primary</button>
+        <button type="button" class="btn btn-secondary">Secondary</button>
+        <button type="button" class="btn btn-success">Success</button>
+        <button type="button" class="btn btn-danger">Danger</button>
+        <button type="button" class="btn btn-warning">Warning</button>
+        <button type="button" class="btn btn-info">Info</button>
+        <button type="button" class="btn btn-dark">Dark</button>
+        <button type="button" class="btn btn-link">Link</button>
+      </div>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <button type="button" class="btn btn-outline-primary">Outline Primary</button>
+        <button type="button" class="btn btn-outline-secondary">Outline Secondary</button>
+        <button type="button" class="btn btn-primary btn-sm">Small</button>
+        <button type="button" class="btn btn-primary btn-lg">Large</button>
+        <button type="button" class="btn btn-primary" disabled>Disabled</button>
+      </div>
+      <div class="btn-group" role="group" aria-label="Segmented group">
+        <button type="button" class="btn btn-outline-primary">Left</button>
+        <button type="button" class="btn btn-primary">Center</button>
+        <button type="button" class="btn btn-outline-primary">Right</button>
+      </div>
+    </section>
+
+    <!-- 4. Navs, Cards & List Groups -->
+    <section id="cards" class="mb-5">
+      <h2 class="h4 border-bottom pb-2 mb-3">Navs, Cards &amp; List Groups</h2>
+      <ul class="nav nav-tabs mb-3">
+        <li class="nav-item"><a class="nav-link active" href="#cards">Overview</a></li>
+        <li class="nav-item"><a class="nav-link" href="#cards">Tokens</a></li>
+        <li class="nav-item"><a class="nav-link disabled" href="#cards">Disabled</a></li>
+      </ul>
+      <div class="row g-4">
+        <div class="col-12 col-md-6">
+          <div class="card shadow-sm">
+            <div class="card-header fw-semibold">Featured Card</div>
+            <div class="card-body">
+              <h3 class="h5 card-title">Minimalist Modular UI</h3>
+              <p class="card-subtitle">Subtitle in secondary tone</p>
+              <p class="card-text">Cards automatically adapt surfaces and borders between light and dark themes.</p>
+              <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('demo-modal').showModal()">Open Modal</button>
+            </div>
+            <div class="card-footer text-body-secondary small">Updated via dist/current</div>
+          </div>
+        </div>
+        <div class="col-12 col-md-6">
+          <ul class="list-group">
+            <li class="list-group-item active">Active List Group Item</li>
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+              Components Manifest <span class="badge rounded-pill text-bg-primary">7</span>
+            </li>
+            <li class="list-group-item">BSFD 6-Gate Compliance Suite</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Forms (with Law 2 Explicit State Validation) -->
+    <section id="forms" class="mb-5">
+      <h2 class="h4 border-bottom pb-2 mb-3">Forms &amp; Validation</h2>
+      <form id="demo-form" class="row g-3" novalidate>
+        <div id="fsm-col" class="col-12 col-md-6" data-state="idle">
+          <label for="project-slug" class="form-label">Client Theme Slug</label>
+          <div class="input-group">
+            <span class="input-group-text">themes/</span>
+            <input type="text" class="form-control" id="project-slug" placeholder="emerald-studio" />
+          </div>
+          <div id="fsm-msg" class="form-text">State: <code>idle</code> (min 3 characters).</div>
+        </div>
+        <div class="col-12 col-md-6">
+          <label for="tier-select" class="form-label">Preset</label>
+          <select id="tier-select" class="form-select">
+            <option>Core Default</option>
+            <option>Emerald Studio</option>
+            <option>Mono Ink</option>
+          </select>
+        </div>
+        <div class="col-12">
+          <div class="form-check form-check-inline">
+            <input class="form-check-input" type="checkbox" id="chk-1" checked />
+            <label class="form-check-label" for="chk-1">Enable dark mode tokens</label>
+          </div>
+          <div class="form-check form-check-inline">
+            <input class="form-check-input" type="radio" name="opt" id="rad-1" checked />
+            <label class="form-check-label" for="rad-1">Minimal</label>
+          </div>
+        </div>
+        <div class="col-12">
+          <button type="submit" class="btn btn-primary">Validate Form</button>
+        </div>
       </form>
     </section>
 
-    <section id="interactive">
-      <h2>Details, Progress &amp; Dialog</h2>
-      <details>
-        <summary>Click to expand &lt;details&gt; accordion</summary>
-        <p>Zero JavaScript required. Styled purely through semantic HTML elements.</p>
-      </details>
-      <p>Build Progress: <progress value="80" max="100">80%</progress></p>
-      <button type="button" onclick="document.getElementById('demo-dialog').showModal()">Open Native &lt;dialog&gt;</button>
-      <dialog id="demo-dialog">
-        <h3>Native HTML5 Dialog</h3>
-        <p>Styled automatically with matching surface, border, and backdrop tokens.</p>
-        <form method="dialog"><button type="submit">Close</button></form>
-      </dialog>
+    <!-- 6. Tables -->
+    <section class="mb-5">
+      <h2 class="h4 border-bottom pb-2 mb-3">Tables</h2>
+      <div class="table-responsive">
+        <table class="table table-striped table-hover table-bordered">
+          <thead>
+            <tr><th>Layer</th><th>Folder</th><th>Role</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>01–02</td><td><code>01-settings/</code>, <code>02-tools/</code></td><td>Zero-output Sass maps &amp; guards</td></tr>
+            <tr><td>05</td><td><code>05-objects/</code></td><td>12-column responsive Flex Grid</td></tr>
+            <tr><td>06</td><td><code>06-components/</code></td><td>Manifest-driven modular UI</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 7. Alerts, Progress, Spinners, Accordion, Toast & Pagination -->
+    <section id="feedback" class="mb-5">
+      <h2 class="h4 border-bottom pb-2 mb-3">Alerts, Progress, Accordion &amp; Pagination</h2>
+      <div class="alert alert-primary"><strong>Primary Alert:</strong> Subtle surface with automatic dark-mode emphasis.</div>
+      <div class="alert alert-success"><strong>Success Alert:</strong> All 6 BSFD compliance gates passed.</div>
+      <div class="alert alert-danger"><strong>Danger Alert:</strong> Invalid tokens fail loudly at compile time.</div>
+
+      <div class="progress mb-3" role="progressbar" aria-valuenow="65" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar" style="width: 65%;">65%</div>
+      </div>
+
+      <div class="d-flex align-items-center gap-3 mb-4">
+        <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+        <div class="spinner-border spinner-border-sm text-secondary" role="status"></div>
+        <span class="placeholder w-25"></span>
+      </div>
+
+      <div class="mb-4">
+        <details class="accordion-item" open>
+          <summary class="accordion-summary">Accordion Item #1 (Zero-JS Native &lt;details&gt;)</summary>
+          <div class="accordion-body">Styled with Bootstrap v5.3 subtle active colors and clean borders.</div>
+        </details>
+        <details class="accordion-item">
+          <summary class="accordion-summary">Accordion Item #2</summary>
+          <div class="accordion-body">Add or remove any component via <code>components.manifest</code>.</div>
+        </details>
+      </div>
+
+      <div class="toast mb-4" role="status">
+        <div class="toast-header">
+          <strong class="me-auto">XYZ Build</strong>
+          <small>just now</small>
+        </div>
+        <div class="toast-body">Atomic release swapped to <code>dist/current/main.css</code>.</div>
+      </div>
+
+      <nav aria-label="Page navigation">
+        <ul class="pagination">
+          <li class="page-item"><a class="page-link" href="#feedback">Previous</a></li>
+          <li class="page-item active"><a class="page-link" href="#feedback">1</a></li>
+          <li class="page-item"><a class="page-link" href="#feedback">2</a></li>
+          <li class="page-item"><a class="page-link" href="#feedback">Next</a></li>
+        </ul>
+      </nav>
     </section>
 
   </main>
 
-  <footer>
-    <p>Built with the XYZ Labs Classless SCSS Framework. Zero class bloat.</p>
-  </footer>
+  <!-- Native Modal Dialog -->
+  <dialog id="demo-modal" class="modal-native">
+    <div class="modal-header">
+      <h3 class="h5 m-0">Native Modal Dialog</h3>
+      <button type="button" class="btn-close" aria-label="Close" onclick="document.getElementById('demo-modal').close()"></button>
+    </div>
+    <div class="modal-body">
+      <p class="mb-0">Zero-dependency modal styled with Bootstrap v5.3 tokens and native <code>::backdrop</code>.</p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('demo-modal').close()">Close</button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('demo-modal').close()">Save changes</button>
+    </div>
+  </dialog>
 
   <script>
     const params = new URLSearchParams(window.location.search);
@@ -1322,25 +2283,25 @@ EOF
       document.documentElement.style.setProperty(name, value);
     }
 
-    function toggleScheme() {
-      const root = document.documentElement;
-      const current = root.getAttribute('data-color-scheme');
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      const next = current ? (current === 'dark' ? 'light' : 'dark') : (prefersDark ? 'light' : 'dark');
-      root.setAttribute('data-color-scheme', next);
+    function toggleTheme() {
+      const html = document.documentElement;
+      const next = html.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-bs-theme', next);
     }
 
-    const fsmWrap = document.getElementById('fsm-wrap');
-    const fsmInput = document.getElementById('client-name');
+    const fsmCol = document.getElementById('fsm-col');
+    const slugInput = document.getElementById('project-slug');
     const fsmMsg = document.getElementById('fsm-msg');
     document.getElementById('demo-form').addEventListener('submit', (e) => {
       e.preventDefault();
-      if (fsmInput.value.trim().length < 3) {
-        fsmWrap.setAttribute('data-state', 'error');
+      if (slugInput.value.trim().length < 3) {
+        fsmCol.setAttribute('data-state', 'error');
+        fsmMsg.className = 'invalid-feedback';
         fsmMsg.innerHTML = 'State: <code>error</code> — Must be at least 3 characters.';
         return;
       }
-      fsmWrap.setAttribute('data-state', 'success');
+      fsmCol.setAttribute('data-state', 'success');
+      fsmMsg.className = 'valid-feedback';
       fsmMsg.innerHTML = 'State: <code>success</code> — Boundary check passed.';
     });
   </script>
@@ -1349,7 +2310,7 @@ EOF
 EOF
 )"
 
-  # 11. Automated 6-Gate Compliance, Classless Core, Component & Theme Suite
+  # 12. Automated 6-Gate Compliance, Bootstrap Core, Component & Theme Suite
   atomic_write "${target_dir}/scripts/test-framework.mjs" "$(cat << 'EOF'
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -1361,7 +2322,7 @@ import * as sass from 'sass';
 const projectRoot = resolve(process.cwd());
 const generatorScript = process.env.XYZ_GENERATOR_SCRIPT;
 
-console.log('🛡️  Running XYZ Labs Classless SCSS 6-Gate BSFD Compliance Suite...\n');
+console.log('🛡️  Running XYZ Labs Bootstrap-SCSS 6-Gate BSFD Compliance Suite...\n');
 
 // GATE 1: Law 1 — Settings & Tools emit 0 bytes of CSS
 for (const file of ['scss/01-settings/_index.scss', 'scss/02-tools/_index.scss']) {
@@ -1379,7 +2340,7 @@ console.log('✅ Gate 2 PASSED: Stylelint clean (no @import, no @extend, shallow
 // GATE 3: Law 3 — Fail-Loud Pure Boundary Check (@error on unknown token)
 let failedLoudly = false;
 try {
-  sass.compileString(`@use 'scss/02-tools' as t; .x { color: t.light-color('does-not-exist'); }`, {
+  sass.compileString(`@use 'scss/02-tools' as t; .x { color: t.theme-color('does-not-exist'); }`, {
     loadPaths: [projectRoot],
   });
 } catch (err) {
@@ -1392,7 +2353,7 @@ if (!failedLoudly) {
 }
 console.log('✅ Gate 3 PASSED: Invalid token triggers compile-time @error before any CSS mutation.');
 
-// GATE 4: Law 4 — Deterministic & Atomic Build + Classless Core Verification
+// GATE 4: Law 4 — Deterministic & Atomic Build + Bootstrap Core Selector Verification
 const hashFile = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
 execSync(`bash "${generatorScript}" build "${projectRoot}"`, { stdio: 'pipe' });
 const cssPath = join(projectRoot, 'dist/current/main.css');
@@ -1400,9 +2361,9 @@ if (!existsSync(cssPath)) {
   throw new Error('GATE 4 FAILED: dist/current/main.css missing after atomic swap.');
 }
 const compiledMain = readFileSync(cssPath, 'utf8');
-for (const expected of ['prefers-color-scheme:dark', 'grid-template-columns', 'blockquote', 'details', '.notice']) {
+for (const expected of ['.container', '.col-md-6', '.btn-primary', '.form-control', '.card', '.alert-primary', '.d-flex', '[data-bs-theme=dark]']) {
   if (!compiledMain.includes(expected)) {
-    throw new Error(`GATE 4 FAILED: Expected classless rule "${expected}" missing from main.css.`);
+    throw new Error(`GATE 4 FAILED: Expected Bootstrap-inspired selector "${expected}" missing from main.css.`);
   }
 }
 const hash1 = hashFile(cssPath);
@@ -1411,10 +2372,10 @@ const hash2 = hashFile(cssPath);
 if (hash1 !== hash2) {
   throw new Error(`GATE 4 FAILED (Determinism): Build hashes drifted (${hash1} vs ${hash2}).`);
 }
-console.log(`✅ Gate 4 PASSED: Classless core verified, atomic dist/current swap deterministic (sha256:${hash1.slice(0, 12)}).`);
+console.log(`✅ Gate 4 PASSED: Bootstrap core verified, atomic dist/current swap deterministic (sha256:${hash1.slice(0, 12)}).`);
 
 // GATES 5 & 6: Isolated Sandbox Proof for Component + Client Theme Extensibility
-const sandbox = mkdtempSync(join(tmpdir(), 'xyz-classless-proof-'));
+const sandbox = mkdtempSync(join(tmpdir(), 'xyz-bs-proof-'));
 try {
   cpSync(projectRoot, sandbox, {
     recursive: true,
@@ -1423,28 +2384,28 @@ try {
   symlinkSync(join(projectRoot, 'node_modules'), join(sandbox, 'node_modules'));
   mkdirSync(join(sandbox, 'dist/releases'), { recursive: true });
 
-  // GATE 5: Component Extensibility ("badge")
-  execSync(`bash "${generatorScript}" add-component badge "${sandbox}" --dry-run`, { stdio: 'pipe' });
-  if (existsSync(join(sandbox, 'scss/06-components/_badge.scss'))) {
+  // GATE 5: Component Extensibility ("hero")
+  execSync(`bash "${generatorScript}" add-component hero "${sandbox}" --dry-run`, { stdio: 'pipe' });
+  if (existsSync(join(sandbox, 'scss/06-components/_hero.scss'))) {
     throw new Error('GATE 5a FAILED (Law 3): add-component --dry-run mutated disk!');
   }
 
-  execSync(`bash "${generatorScript}" add-component badge "${sandbox}"`, { stdio: 'pipe' });
+  execSync(`bash "${generatorScript}" add-component hero "${sandbox}"`, { stdio: 'pipe' });
   const mainAfterFirst = readFileSync(join(sandbox, 'scss/main.scss'), 'utf8');
-  if (!mainAfterFirst.includes("@use '06-components/badge';")) {
-    throw new Error('GATE 5b FAILED: badge was not registered in scss/main.scss.');
+  if (!mainAfterFirst.includes("@use '06-components/hero';")) {
+    throw new Error('GATE 5b FAILED: hero was not registered in scss/main.scss.');
   }
   execSync('npx stylelint "scss/**/*.scss"', { cwd: sandbox, stdio: 'pipe' });
   execSync(`bash "${generatorScript}" build "${sandbox}"`, { stdio: 'pipe' });
-  if (!readFileSync(join(sandbox, 'dist/current/main.css'), 'utf8').includes('.badge')) {
-    throw new Error('GATE 5b FAILED: .badge missing from compiled dist/current/main.css.');
+  if (!readFileSync(join(sandbox, 'dist/current/main.css'), 'utf8').includes('.xyz-hero')) {
+    throw new Error('GATE 5b FAILED: .xyz-hero missing from compiled dist/current/main.css.');
   }
 
-  execSync(`bash "${generatorScript}" add-component badge "${sandbox}"`, { stdio: 'pipe' });
+  execSync(`bash "${generatorScript}" add-component hero "${sandbox}"`, { stdio: 'pipe' });
   if (readFileSync(join(sandbox, 'scss/main.scss'), 'utf8') !== mainAfterFirst) {
     throw new Error('GATE 5c FAILED (Law 4): Re-running add-component was not idempotent.');
   }
-  console.log('✅ Gate 5 PASSED: Component extensibility proven — add-component "badge" all GREEN!');
+  console.log('✅ Gate 5 PASSED: Component extensibility proven — add-component "hero" all GREEN!');
 
   // GATE 6: Client Theme Override Extensibility ("acme")
   let badHexRejected = false;
@@ -1457,12 +2418,12 @@ try {
     throw new Error('GATE 6a FAILED (Law 3): Invalid hex color was not rejected at boundary check.');
   }
 
-  execSync(`bash "${generatorScript}" add-theme acme "${sandbox}" --primary=#0f766e --accent-bg=#f0fdfa --dry-run`, { stdio: 'pipe' });
+  execSync(`bash "${generatorScript}" add-theme acme "${sandbox}" --primary=#0f766e --secondary=#475569 --dry-run`, { stdio: 'pipe' });
   if (existsSync(join(sandbox, 'scss/themes/acme.scss'))) {
     throw new Error('GATE 6b FAILED (Law 3): add-theme --dry-run mutated disk!');
   }
 
-  execSync(`bash "${generatorScript}" add-theme acme "${sandbox}" --primary=#0f766e --accent-bg=#f0fdfa --radius=8px`, { stdio: 'pipe' });
+  execSync(`bash "${generatorScript}" add-theme acme "${sandbox}" --primary=#0f766e --secondary=#475569 --radius=0.5rem`, { stdio: 'pipe' });
   execSync('npx stylelint "scss/**/*.scss"', { cwd: sandbox, stdio: 'pipe' });
   execSync(`bash "${generatorScript}" build "${sandbox}"`, { stdio: 'pipe' });
 
@@ -1471,7 +2432,7 @@ try {
     throw new Error('GATE 6c FAILED: dist/current/themes/acme.css was not compiled.');
   }
   const themeCss = readFileSync(themeCssPath, 'utf8');
-  if (!/--accent:\s*#0f766e/i.test(themeCss) || !/--code:\s*#d81b60/i.test(themeCss)) {
+  if (!/--bs-primary:\s*#0f766e/i.test(themeCss) || !/--bs-danger:\s*#dc3545/i.test(themeCss)) {
     throw new Error('GATE 6c FAILED: Theme CSS did not merge client overrides with untouched core defaults.');
   }
 
@@ -1485,15 +2446,15 @@ try {
   rmSync(sandbox, { recursive: true, force: true });
 }
 
-console.log('\n🎉 ALL 6 GATES GREEN — Classless SCSS framework & theme engine verified.');
+console.log('\n🎉 ALL 6 GATES GREEN — Minimalist Bootstrap-inspired SCSS framework verified.');
 EOF
 )"
 
-  # 12. Deterministic package.json & Node 20+ pinned dependencies
+  # 13. Deterministic package.json & Node 20+ pinned dependencies
   if [[ ! -f "${target_dir}/package.json" ]]; then
     atomic_write "${target_dir}/package.json" "$(cat << 'EOF'
 {
-  "name": "xyz-labs-classless-scss",
+  "name": "xyz-labs-bootstrap-scss",
   "version": "1.0.0",
   "private": true,
   "scripts": {
@@ -1513,15 +2474,15 @@ EOF
   (cd "${target_dir}" && XYZ_GENERATOR_SCRIPT="${SCRIPT_PATH}" node scripts/test-framework.mjs)
 
   transition_state "COMMITTED"
-  echo "✨ XYZ Labs Classless SCSS Framework ready at: ${target_dir}"
-  echo "   Open ${target_dir}/index.html (or ?theme=<name>) to inspect every bare HTML element."
+  echo "✨ XYZ Labs Minimalist Bootstrap SCSS ready at: ${target_dir}"
+  echo "   Open ${target_dir}/index.html (or ?theme=<name>) to inspect all components."
 }
 
 # ==============================================================================
 # COMMAND: build [target_dir] [--dry-run]
 # ==============================================================================
 cmd_build() {
-  local target_dir="${1:-./xyz-classless}"
+  local target_dir="${1:-./xyz-bootstrap}"
   local dry_run="${2:-no}"
 
   transition_state "VALIDATING"
@@ -1597,7 +2558,7 @@ NODE
 # ==============================================================================
 cmd_add_component() {
   local comp_name="${1:-}"
-  local target_dir="${2:-./xyz-classless}"
+  local target_dir="${2:-./xyz-bootstrap}"
   local dry_run="${3:-no}"
 
   transition_state "VALIDATING"
@@ -1622,21 +2583,18 @@ cmd_add_component() {
 
   if [[ ! -f "$comp_file" ]]; then
     atomic_write "$comp_file" "$(cat << EOF
-.${comp_name} {
-  display: inline-block;
-  padding: 0.2rem 0.6rem;
-  font-size: 0.85rem;
-  font-weight: bold;
-  color: var(--text);
-  background-color: var(--accent-bg);
-  border: 1px solid var(--border);
-  border-radius: var(--standard-border-radius);
+.xyz-${comp_name} {
+  padding: 1rem;
+  color: var(--bs-body-color);
+  background-color: var(--bs-tertiary-bg);
+  border: var(--bs-border-width) solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
 }
 
-.${comp_name}[data-state='active'] {
-  color: var(--accent-text);
-  background-color: var(--accent);
-  border-color: var(--accent);
+.xyz-${comp_name}[data-state='active'] {
+  color: var(--bs-primary-text-emphasis);
+  background-color: var(--bs-primary-bg-subtle);
+  border-color: var(--bs-primary-border-subtle);
 }
 EOF
 )"
@@ -1655,25 +2613,29 @@ EOF
 }
 
 # ==============================================================================
-# COMMAND: add-theme <name> [target_dir] [--primary=#hex] [--accent-bg=#hex] [--radius=5px] [--dry-run]
+# COMMAND: add-theme <name> [target_dir] [--primary=#hex] [--secondary=#hex] [--dark=#hex] [--radius=0.375rem] [--dry-run]
 # ==============================================================================
 cmd_add_theme() {
   local theme_name="${1:-}"
-  local target_dir="${2:-./xyz-classless}"
-  local primary="${3:-#0d47a1}"
-  local accent_bg="${4:-#f5f7ff}"
-  local radius="${5:-5px}"
-  local dry_run="${6:-no}"
+  local target_dir="${2:-./xyz-bootstrap}"
+  local primary="${3:-#0d6efd}"
+  local secondary="${4:-#6c757d}"
+  local dark="${5:-#212529}"
+  local radius="${6:-0.375rem}"
+  local dry_run="${7:-no}"
 
   transition_state "VALIDATING"
   validate_theme_name "$theme_name"
   validate_target_path "$target_dir"
-  validate_hex_color "primary accent color" "$primary"
-  validate_hex_color "accent background color" "$accent_bg"
+  validate_hex_color "primary color" "$primary"
+  validate_hex_color "secondary color" "$secondary"
+  validate_hex_color "dark color" "$dark"
   validate_radius "$radius"
 
   primary="${primary,,}"
-  accent_bg="${accent_bg,,}"
+  secondary="${secondary,,}"
+  dark="${dark,,}"
+  [[ "$radius" =~ ^0(\.0+)?(rem|px|em)$ ]] && radius="0"
 
   [[ -f "${target_dir}/scss/main.scss" ]] || {
     echo "❌ Boundary Check Failed: ${target_dir}/scss/main.scss not found. Run init first." >&2
@@ -1685,7 +2647,7 @@ cmd_add_theme() {
   if [[ "$dry_run" == "yes" ]]; then
     echo "🧼 [DRY-RUN] Pure decision checks passed for theme '${theme_name}'."
     echo "   Would create: ${theme_file}"
-    echo "   Tokens: accent=${primary}, accent-bg=${accent_bg}, border-radius=${radius}"
+    echo "   Tokens: primary=${primary}, secondary=${secondary}, dark=${dark}, border-radius=${radius}"
     PIPELINE_STATE="IDLE"
     exit 0
   fi
@@ -1701,10 +2663,10 @@ cmd_add_theme() {
     atomic_write "$theme_file" "$(cat << EOF
 // Client Theme Override: ${theme_name} (Generated by xyz-scss-gen.sh)
 @use '../01-settings' as s with (
-  \$light-overrides: (
-    'accent': ${primary},
-    'accent-hover': ${primary},
-    'accent-bg': ${accent_bg},
+  \$theme-color-overrides: (
+    'primary': ${primary},
+    'secondary': ${secondary},
+    'dark': ${dark},
   ),
   \$layout-overrides: (
     'border-radius': ${radius},
@@ -1726,36 +2688,10 @@ EOF
 }
 
 # ==============================================================================
-# COMMAND: fetch-upstream [target_dir] [--dry-run] (Optional local vendor pull)
-# ==============================================================================
-cmd_fetch_upstream() {
-  local target_dir="${1:-./xyz-classless}"
-  local dry_run="${2:-no}"
-
-  transition_state "VALIDATING"
-  require_cmd curl
-  validate_target_path "$target_dir"
-
-  if [[ "$dry_run" == "yes" ]]; then
-    echo "🧼 [DRY-RUN] Would fetch https://cdn.simplecss.org/simple.css into ${target_dir}/vendor/simple.upstream.css"
-    PIPELINE_STATE="IDLE"
-    exit 0
-  fi
-
-  transition_state "STAGING"
-  mkdir -p "${target_dir}/vendor"
-  local tmp="${target_dir}/vendor/simple.upstream.css.tmp.$$"
-  curl -fsSL "https://cdn.simplecss.org/simple.css" -o "$tmp"
-  mv -f "$tmp" "${target_dir}/vendor/simple.upstream.css"
-  transition_state "COMMITTED"
-  echo "✅ Fetched upstream reference into ${target_dir}/vendor/simple.upstream.css"
-}
-
-# ==============================================================================
 # COMMAND: test [target_dir]
 # ==============================================================================
 cmd_test() {
-  local target_dir="${1:-./xyz-classless}"
+  local target_dir="${1:-./xyz-bootstrap}"
   transition_state "VALIDATING"
   validate_target_path "$target_dir"
   [[ -f "${target_dir}/scripts/test-framework.mjs" ]] || {
@@ -1775,35 +2711,35 @@ COMMAND="${1:-}"
 shift || true
 
 DRY_RUN="no"
-OPT_PRIMARY="#0d47a1"
-OPT_ACCENT_BG="#f5f7ff"
-OPT_RADIUS="5px"
+OPT_PRIMARY="#0d6efd"
+OPT_SECONDARY="#6c757d"
+OPT_DARK="#212529"
+OPT_RADIUS="0.375rem"
 ARGS=()
 
 for arg in "$@"; do
   case "$arg" in
     --dry-run)      DRY_RUN="yes" ;;
     --primary=*)    OPT_PRIMARY="${arg#*=}" ;;
-    --accent-bg=*)  OPT_ACCENT_BG="${arg#*=}" ;;
+    --secondary=*)  OPT_SECONDARY="${arg#*=}" ;;
+    --dark=*)       OPT_DARK="${arg#*=}" ;;
     --radius=*)     OPT_RADIUS="${arg#*=}" ;;
     *)              ARGS+=("$arg") ;;
   esac
 done
 
 case "$COMMAND" in
-  init)           cmd_init "${ARGS[0]:-./xyz-classless}" "$DRY_RUN" ;;
-  build)          cmd_build "${ARGS[0]:-./xyz-classless}" "$DRY_RUN" ;;
-  add-component)  cmd_add_component "${ARGS[0]:-}" "${ARGS[1]:-./xyz-classless}" "$DRY_RUN" ;;
-  add-theme)      cmd_add_theme "${ARGS[0]:-}" "${ARGS[1]:-./xyz-classless}" "$OPT_PRIMARY" "$OPT_ACCENT_BG" "$OPT_RADIUS" "$DRY_RUN" ;;
-  fetch-upstream) cmd_fetch_upstream "${ARGS[0]:-./xyz-classless}" "$DRY_RUN" ;;
-  test)           cmd_test "${ARGS[0]:-./xyz-classless}" ;;
+  init)          cmd_init "${ARGS[0]:-./xyz-bootstrap}" "$DRY_RUN" ;;
+  build)         cmd_build "${ARGS[0]:-./xyz-bootstrap}" "$DRY_RUN" ;;
+  add-component) cmd_add_component "${ARGS[0]:-}" "${ARGS[1]:-./xyz-bootstrap}" "$DRY_RUN" ;;
+  add-theme)     cmd_add_theme "${ARGS[0]:-}" "${ARGS[1]:-./xyz-bootstrap}" "$OPT_PRIMARY" "$OPT_SECONDARY" "$OPT_DARK" "$OPT_RADIUS" "$DRY_RUN" ;;
+  test)          cmd_test "${ARGS[0]:-./xyz-bootstrap}" ;;
   *)
     echo "Usage:"
     echo "  $0 init [target_dir] [--dry-run]"
     echo "  $0 build [target_dir] [--dry-run]"
     echo "  $0 add-component <name> [target_dir] [--dry-run]"
-    echo "  $0 add-theme <name> [target_dir] [--primary=#hex] [--accent-bg=#hex] [--radius=5px] [--dry-run]"
-    echo "  $0 fetch-upstream [target_dir] [--dry-run]"
+    echo "  $0 add-theme <name> [target_dir] [--primary=#hex] [--secondary=#hex] [--dark=#hex] [--radius=0.375rem] [--dry-run]"
     echo "  $0 test [target_dir]"
     exit 1
     ;;

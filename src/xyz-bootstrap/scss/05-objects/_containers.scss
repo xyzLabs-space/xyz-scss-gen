@@ -1,0 +1,20 @@
+@use '../01-settings' as s;
+@use '../02-tools' as t;
+
+.container,
+.container-fluid {
+  --bs-gutter-x: #{t.layout('gutter-x')};
+  --bs-gutter-y: 0;
+
+  width: 100%;
+  padding-inline: calc(var(--bs-gutter-x) * 0.5);
+  margin-inline: auto;
+}
+
+@each $bp, $max-w in s.$container-max-widths {
+  @include t.above($bp) {
+    .container {
+      max-width: $max-w;
+    }
+  }
+}

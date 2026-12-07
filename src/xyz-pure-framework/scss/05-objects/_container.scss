@@ -1,9 +1,0 @@
-.xyz-container {
-  width: 92%;
-  max-width: var(--xyz-layout-container-max);
-  margin-inline: auto;
-}
-
-.xyz-stack > * + * {
-  margin-top: var(--xyz-space-md);
-}

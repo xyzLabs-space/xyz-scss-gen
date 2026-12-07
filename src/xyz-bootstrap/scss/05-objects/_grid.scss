@@ -1,0 +1,89 @@
+@use 'sass:math';
+@use '../01-settings' as s;
+@use '../02-tools' as t;
+
+.row {
+  --bs-gutter-x: #{t.layout('gutter-x')};
+  --bs-gutter-y: 0;
+
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: calc(-1 * var(--bs-gutter-y));
+  margin-inline: calc(-0.5 * var(--bs-gutter-x));
+}
+
+.row > * {
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 100%;
+  padding-inline: calc(var(--bs-gutter-x) * 0.5);
+  margin-top: var(--bs-gutter-y);
+}
+
+.col {
+  flex: 1 0 0;
+}
+
+.col-auto {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+@for $i from 1 through 12 {
+  .col-#{$i} {
+    flex: 0 0 auto;
+    width: math.percentage(math.div($i, 12));
+  }
+}
+
+@for $i from 1 through 11 {
+  .offset-#{$i} {
+    margin-left: math.percentage(math.div($i, 12));
+  }
+}
+
+@for $i from 1 through 6 {
+  .row-cols-#{$i} > * {
+    flex: 0 0 auto;
+    width: math.percentage(math.div(1, $i));
+  }
+}
+
+@each $k, $v in s.$spacers {
+  .g-#{$k},
+  .gx-#{$k} {
+    --bs-gutter-x: #{$v};
+  }
+
+  .g-#{$k},
+  .gy-#{$k} {
+    --bs-gutter-y: #{$v};
+  }
+}
+
+@each $bp, $bp-w in s.$breakpoints {
+  @include t.above($bp) {
+    .col-#{$bp} {
+      flex: 1 0 0;
+    }
+
+    .col-#{$bp}-auto {
+      flex: 0 0 auto;
+      width: auto;
+    }
+
+    @for $i from 1 through 12 {
+      .col-#{$bp}-#{$i} {
+        flex: 0 0 auto;
+        width: math.percentage(math.div($i, 12));
+      }
+    }
+
+    @for $i from 1 through 6 {
+      .row-cols-#{$bp}-#{$i} > * {
+        flex: 0 0 auto;
+        width: math.percentage(math.div(1, $i));
+      }
+    }
+  }
+}

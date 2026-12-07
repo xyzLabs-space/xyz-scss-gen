@@ -1,0 +1,85 @@
+@use '../01-settings' as s;
+
+.alert {
+  position: relative;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  color: var(--bs-alert-color, inherit);
+  background-color: var(--bs-alert-bg, transparent);
+  border: var(--bs-border-width) solid var(--bs-alert-border-color, transparent);
+  border-radius: var(--bs-border-radius);
+}
+
+@each $name, $val in s.$theme-colors {
+  .alert-#{$name} {
+    --bs-alert-color: var(--bs-#{$name}-text-emphasis);
+    --bs-alert-bg: var(--bs-#{$name}-bg-subtle);
+    --bs-alert-border-color: var(--bs-#{$name}-border-subtle);
+  }
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.35em 0.65em;
+  font-size: 0.75em;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffffff;
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: baseline;
+  border-radius: var(--bs-border-radius);
+}
+
+.progress {
+  display: flex;
+  height: 1rem;
+  overflow: hidden;
+  font-size: 0.75rem;
+  background-color: var(--bs-secondary-bg);
+  border-radius: var(--bs-border-radius);
+}
+
+.progress-bar {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  color: #ffffff;
+  text-align: center;
+  white-space: nowrap;
+  background-color: var(--bs-primary);
+  transition: width 0.6s ease;
+}
+
+@keyframes spinner-border {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinner-border {
+  display: inline-block;
+  width: 2rem;
+  height: 2rem;
+  vertical-align: -0.125em;
+  border: 0.25em solid currentcolor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: 0.75s linear infinite spinner-border;
+}
+
+.spinner-border-sm {
+  width: 1rem;
+  height: 1rem;
+  border-width: 0.2em;
+}
+
+.placeholder {
+  display: inline-block;
+  min-height: 1em;
+  vertical-align: middle;
+  background-color: currentcolor;
+  opacity: 0.35;
+  border-radius: var(--bs-border-radius-sm);
+}
