@@ -1,0 +1,41 @@
+@use '../01-settings' as s;
+@use 'validation' as v;
+
+/// Mobile-first min-width media query.
+@mixin above($bp) {
+  $width: v.assert-map-key(s.$breakpoints, $bp, 'breakpoints');
+
+  @media screen and (min-width: #{$width}) {
+    @content;
+  }
+}
+
+/// Max-width media query (used for Pure's 480px form collapse).
+@mixin below($bp) {
+  $width: v.assert-map-key(s.$breakpoints, $bp, 'breakpoints');
+
+  @media only screen and (max-width: #{$width}) {
+    @content;
+  }
+}
+
+/// Accessible keyboard focus ring.
+@mixin focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--xyz-color-brand-accent);
+    outline-offset: 2px;
+  }
+}
+
+/// Visually hidden while remaining accessible to screen readers.
+@mixin visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

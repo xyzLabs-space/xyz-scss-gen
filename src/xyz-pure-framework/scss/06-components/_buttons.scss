@@ -1,0 +1,92 @@
+@use '../02-tools' as t;
+
+/// Pure.css v3.1.0 Buttons & Button Groups.
+.xyz-button {
+  display: inline-block;
+  line-height: normal;
+  white-space: nowrap;
+  vertical-align: middle;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  font-family: inherit;
+  font-size: 100%;
+  padding: 0.5em 1em;
+  color: rgb(0 0 0 / 80%);
+  border: none transparent;
+  background-color: var(--xyz-color-button-bg);
+  text-decoration: none;
+  border-radius: var(--xyz-layout-radius-sm);
+
+  @include t.focus-ring;
+
+  &:hover,
+  &:focus {
+    background-image: linear-gradient(transparent, rgb(0 0 0 / 5%) 40%, rgb(0 0 0 / 10%));
+  }
+
+  &:active {
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 15%) inset, 0 0 6px rgb(0 0 0 / 20%) inset;
+    border-color: #000000;
+  }
+
+  &:disabled,
+  &[data-state='submitting'] {
+    border: none;
+    background-image: none;
+    opacity: 0.4;
+    cursor: not-allowed;
+    box-shadow: none;
+    pointer-events: none;
+  }
+}
+
+.xyz-button-hover {
+  background-image: linear-gradient(transparent, rgb(0 0 0 / 5%) 40%, rgb(0 0 0 / 10%));
+}
+
+.xyz-button-active {
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 15%) inset, 0 0 6px rgb(0 0 0 / 20%) inset;
+  border-color: #000000;
+}
+
+.xyz-button-disabled {
+  border: none;
+  background-image: none;
+  opacity: 0.4;
+  cursor: not-allowed;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.xyz-button-hidden {
+  display: none;
+}
+
+.xyz-button-primary,
+.xyz-button-selected {
+  background-color: var(--xyz-color-brand-primary);
+  color: var(--xyz-color-text-inverse);
+}
+
+.xyz-button-group {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.xyz-button-group .xyz-button {
+  margin: 0;
+  border-radius: 0;
+  border-right: 1px solid rgb(0 0 0 / 20%);
+
+  &:first-child {
+    border-top-left-radius: var(--xyz-layout-radius-sm);
+    border-bottom-left-radius: var(--xyz-layout-radius-sm);
+  }
+
+  &:last-child {
+    border-top-right-radius: var(--xyz-layout-radius-sm);
+    border-bottom-right-radius: var(--xyz-layout-radius-sm);
+    border-right: none;
+  }
+}

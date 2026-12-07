@@ -1,0 +1,38 @@
+@use '../02-tools' as t;
+
+body {
+  color: var(--xyz-color-text);
+  background-color: var(--xyz-color-surface);
+  line-height: 1.5;
+}
+
+p {
+  max-width: var(--xyz-measure);
+}
+
+a {
+  color: var(--xyz-color-brand-primary);
+
+  @include t.focus-ring;
+}
+
+code {
+  padding: 0.1em 0.35em;
+  background-color: var(--xyz-color-surface-muted);
+  border: 1px solid var(--xyz-color-border-subtle);
+  border-radius: var(--xyz-layout-radius-sm);
+}
+
+pre {
+  padding: var(--xyz-space-sm) var(--xyz-space-md);
+  background-color: var(--xyz-color-surface-muted);
+  border: 1px solid var(--xyz-color-border-subtle);
+  border-radius: var(--xyz-layout-radius-md);
+  overflow-x: auto;
+}
+
+.xyz-img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}

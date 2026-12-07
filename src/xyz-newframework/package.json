@@ -1,0 +1,13 @@
+{
+  "name": "xyz-labs-pure-scss",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "lint": "stylelint \"scss/**/*.scss\""
+  },
+  "devDependencies": {
+    "sass": "1.108.2",
+    "stylelint": "16.26.1",
+    "stylelint-config-standard-scss": "14.0.0"
+  }
+}

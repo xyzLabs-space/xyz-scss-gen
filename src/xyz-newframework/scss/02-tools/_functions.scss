@@ -1,0 +1,33 @@
+@use 'sass:math';
+@use 'sass:color';
+@use '../01-settings' as s;
+@use 'validation' as v;
+
+@function color($key) {
+  @return v.assert-map-key(s.$colors, $key, 'colors');
+}
+
+@function shade($key, $weight) {
+  @return color.mix(#000000, color($key), $weight);
+}
+
+@function space($key) {
+  @return v.assert-map-key(s.$spacing, $key, 'spacing');
+}
+
+@function type-size($key) {
+  @return v.assert-map-key(s.$type-scale, $key, 'type-scale');
+}
+
+@function z($key) {
+  @return v.assert-map-key(s.$z-layers, $key, 'z-layers');
+}
+
+/// Responsive Web Design proportional formula: target / context = result.
+@function fluid-percent($target, $context) {
+  @if $context == 0 {
+    @error 'XYZ Labs SCSS Boundary Error: fluid-percent() $context cannot be 0.';
+  }
+
+  @return math.percentage(math.div($target, $context));
+}

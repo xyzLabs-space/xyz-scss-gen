@@ -1,0 +1,236 @@
+@use '../02-tools' as t;
+
+/// Pure.css v3.1.0 Forms (Default, Stacked, Aligned, Grouped, Rounded, Sizing).
+.xyz-form input:not([type='checkbox'], [type='radio'], [type='file'], [type='submit'], [type='button'], [type='reset']),
+.xyz-form select,
+.xyz-form textarea {
+  padding: 0.5em 0.6em;
+  display: inline-block;
+  border: 1px solid var(--xyz-color-border);
+  box-shadow: inset 0 1px 3px var(--xyz-color-shadow-inset);
+  border-radius: var(--xyz-layout-radius-md);
+  vertical-align: middle;
+  background-color: var(--xyz-color-surface);
+  color: var(--xyz-color-text);
+
+  &:focus {
+    outline: 0;
+    border-color: var(--xyz-color-brand-accent);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    background-color: var(--xyz-color-disabled-bg);
+    color: var(--xyz-color-disabled-text);
+  }
+
+  &[readonly] {
+    background-color: var(--xyz-color-surface-subtle);
+    color: var(--xyz-color-text-menu);
+    border-color: var(--xyz-color-border);
+  }
+
+  &:focus:invalid {
+    color: var(--xyz-color-danger);
+    border-color: var(--xyz-color-danger-border);
+  }
+}
+
+.xyz-form input[type='color'] {
+  padding: 0.2em 0.5em;
+}
+
+.xyz-form input[type='checkbox']:focus,
+.xyz-form input[type='file']:focus,
+.xyz-form input[type='radio']:focus {
+  outline: 1px auto var(--xyz-color-brand-accent);
+}
+
+.xyz-form select {
+  height: 2.25em;
+  border: 1px solid var(--xyz-color-border);
+  background-color: var(--xyz-color-surface);
+}
+
+.xyz-form select[multiple] {
+  height: auto;
+}
+
+.xyz-form label {
+  margin: 0.5em 0 0.2em;
+}
+
+.xyz-form fieldset {
+  margin: 0;
+  padding: 0.35em 0 0.75em;
+  border: 0;
+}
+
+.xyz-form legend {
+  display: block;
+  width: 100%;
+  padding: 0.3em 0;
+  margin-bottom: 0.3em;
+  color: var(--xyz-color-brand-dark);
+  border-bottom: 1px solid var(--xyz-color-border-subtle);
+}
+
+.xyz-checkbox,
+.xyz-radio {
+  margin: 0.5em 0;
+  display: block;
+}
+
+.xyz-form-stacked input:not([type='checkbox'], [type='radio']),
+.xyz-form-stacked label,
+.xyz-form-stacked select,
+.xyz-form-stacked textarea {
+  display: block;
+  margin: 0.25em 0;
+}
+
+.xyz-form-aligned input,
+.xyz-form-aligned select,
+.xyz-form-aligned textarea,
+.xyz-form-message-inline {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.xyz-form-aligned textarea {
+  vertical-align: top;
+}
+
+.xyz-control-group {
+  margin-bottom: 0.5em;
+}
+
+.xyz-form-aligned .xyz-control-group label {
+  text-align: right;
+  display: inline-block;
+  vertical-align: middle;
+  width: 10em;
+  margin: 0 1em 0 0;
+}
+
+.xyz-form-aligned .xyz-controls {
+  margin: 1.5em 0 0 11em;
+}
+
+.xyz-form .xyz-input-rounded {
+  border-radius: var(--xyz-layout-radius-pill);
+  padding: 0.5em 1em;
+}
+
+.xyz-group fieldset {
+  margin-bottom: 10px;
+}
+
+.xyz-group input,
+.xyz-group textarea {
+  display: block;
+  padding: 10px;
+  margin: 0 0 -1px;
+  border-radius: 0;
+  position: relative;
+  top: -1px;
+
+  &:focus {
+    z-index: 3;
+  }
+
+  &:first-child {
+    top: 1px;
+    border-radius: var(--xyz-layout-radius-md) var(--xyz-layout-radius-md) 0 0;
+    margin: 0;
+  }
+
+  &:last-child {
+    top: -2px;
+    border-radius: 0 0 var(--xyz-layout-radius-md) var(--xyz-layout-radius-md);
+    margin: 0;
+  }
+
+  &:first-child:last-child {
+    top: 1px;
+    border-radius: var(--xyz-layout-radius-md);
+    margin: 0;
+  }
+}
+
+.xyz-group button {
+  margin: 0.35em 0;
+}
+
+/// Pure.css input width helpers
+$input-widths: (
+  '1': 100%,
+  '3-4': 75%,
+  '2-3': 66%,
+  '1-2': 50%,
+  '1-3': 33%,
+  '1-4': 25%,
+);
+
+@each $slug, $pct in $input-widths {
+  .xyz-form .xyz-input-#{$slug} {
+    width: $pct;
+  }
+}
+
+.xyz-form-message-inline {
+  display: inline-block;
+  padding-left: 0.3em;
+  color: var(--xyz-color-text-muted);
+  vertical-align: middle;
+  font-size: 0.875em;
+}
+
+.xyz-form-message {
+  display: block;
+  color: var(--xyz-color-text-muted);
+  font-size: 0.875em;
+}
+
+/// Law 2: Explicit data-state feedback on control groups
+.xyz-control-group[data-state='error'] input {
+  border-color: var(--xyz-color-danger-border);
+}
+
+.xyz-control-group[data-state='success'] input {
+  border-color: var(--xyz-color-success);
+}
+
+@include t.below('xs') {
+  .xyz-form button[type='submit'] {
+    margin: 0.7em 0 0;
+  }
+
+  .xyz-form input:not([type='checkbox'], [type='radio']),
+  .xyz-form label {
+    margin-bottom: 0.3em;
+    display: block;
+  }
+
+  .xyz-group input {
+    margin-bottom: 0;
+  }
+
+  .xyz-form-aligned .xyz-control-group label {
+    margin-bottom: 0.3em;
+    text-align: left;
+    display: block;
+    width: 100%;
+  }
+
+  .xyz-form-aligned .xyz-controls {
+    margin: 1.5em 0 0;
+  }
+
+  .xyz-form-message,
+  .xyz-form-message-inline {
+    display: block;
+    font-size: 0.75em;
+    padding: 0.2em 0 0.8em;
+  }
+}

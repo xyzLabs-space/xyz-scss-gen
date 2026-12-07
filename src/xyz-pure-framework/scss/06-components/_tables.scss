@@ -1,0 +1,60 @@
+/// Pure.css v3.1.0 Tables (Default, Bordered, Horizontal, Striped, Odd).
+.xyz-table {
+  border-collapse: collapse;
+  border-spacing: 0;
+  empty-cells: show;
+  border: 1px solid var(--xyz-color-border-table);
+}
+
+.xyz-table caption {
+  color: #000000;
+  font-style: italic;
+  font-size: 85%;
+  line-height: 1;
+  padding: 1em 0;
+  text-align: center;
+}
+
+.xyz-table td,
+.xyz-table th {
+  border-left: 1px solid var(--xyz-color-border-table);
+  border-width: 0 0 0 1px;
+  font-size: inherit;
+  margin: 0;
+  overflow: visible;
+  padding: 0.5em 1em;
+}
+
+.xyz-table thead {
+  background-color: var(--xyz-color-surface-header);
+  color: #000000;
+  text-align: left;
+  vertical-align: bottom;
+}
+
+.xyz-table td {
+  background-color: transparent;
+}
+
+.xyz-table-odd td,
+.xyz-table-striped tr:nth-child(odd) td {
+  background-color: var(--xyz-color-surface-muted);
+}
+
+.xyz-table-bordered td {
+  border-bottom: 1px solid var(--xyz-color-border-table);
+}
+
+.xyz-table-bordered tr:last-child > td {
+  border-bottom-width: 0;
+}
+
+.xyz-table-horizontal td,
+.xyz-table-horizontal th {
+  border-width: 0 0 1px;
+  border-bottom: 1px solid var(--xyz-color-border-table);
+}
+
+.xyz-table-horizontal tr:last-child > td {
+  border-bottom-width: 0;
+}
