@@ -1,215 +1,195 @@
-# XYZ Labs SCSS Framework (`xyz-scss-gen.sh`)
+# XYZ Labs Bootstrap 5.3 SCSS Framework & Theme Studio
 
-`xyz-scss-gen.sh` is the **Single Source of Truth** generator, compiler, and compliance runner for the **XYZ Labs SCSS Framework**—a lightweight, stripped-down, Bootstrap-inspired UI system built for shipping clean, responsive agency and client interfaces without framework bloat.
+A minimalist, modular, Bootstrap 5.3-based SCSS framework and interactive **Theme Studio** built for **lazy-mode front-end development**.
 
-Every scaffold, component, client theme, and production CSS release is governed by the **4 Laws of Running XYZ Labs** and verified by a **6-Gate BSFD (Boundaries · State · Failure · Determinism)** test suite.
+Open `index.html` in your browser, tweak colors, corner radii, and active components live, and generate reusable **JSON theme profiles** (`presets/*.json`) or standalone production stylesheets—covering light/dark mode, typography, 12-column responsive grids, forms, tables, navigation, cards, alerts, native modals, and utilities in a single minified CSS file.
 
 ---
 
-## Core Principles
+## Why This Exists
 
-1. **Law 1 — One Owner per Piece of State:**
-   * `scss/01-settings/` owns all design tokens (output-free Sass maps with `!default`), bridged one-way to `:root` CSS custom properties.
-   * `components.manifest` owns active UI components and deterministically renders `scss/main.scss`.
-   * `themes.manifest` owns client brand themes and compiles each into a single minified stylesheet under `dist/current/themes/<name>.css`.
-2. **Law 2 — Explicit States Over Loose Booleans:**
-   * The CLI runs an explicit state machine (`IDLE -> VALIDATING -> STAGING -> TESTING -> COMMITTED | ROLLED_BACK`).
-   * UI components use explicit `data-state="idle|validating|submitting|success|error"` attributes instead of overlapping boolean classes.
-3. **Law 3 — Pure Decisions Before Impure Mutations:**
-   * All commands validate slugs, hex colors, units, and paths before touching disk, and support `--dry-run`.
-   * Unknown Sass token lookups fail loudly at compile time via `@error`.
-4. **Law 4 — Atomic & Idempotent Writes:**
-   * File writes use `.tmp.$$` + atomic rename (`mv -f`).
-   * Builds write to `dist/releases/<sha256>/` and atomically flip `dist/current` (preserving `dist/prev` for rollback). Re-running any command is safe and idempotent.
+* **Zero-Friction Prototyping ("Lazy Mode"):** Use familiar Bootstrap 5.3 classes (`.container`, `.row`, `.col-md-4`, `.btn-primary`, `.card`, `.form-control`, `[data-bs-theme="dark"]`) without shipping 200KB+ of unused bloat.
+* **Three Workflows, One Source of Truth:** Generate themes and custom core builds via the **Web Theme Studio (`index.html`)**, **CLI flags**, or **pre-configured JSON profile files** (`presets/*.json`).
+* **Strict Separation of Concerns:** Output-free Sass maps (`01-settings/` & `02-tools/`) own all design tokens; manifests own active components and themes; release pointers (`dist/release/current` & `dist/release/old`) isolate builds from live previews.
+* **Built-In Safety Net:** Every build rotates `dist/release/current` -> `dist/release/old` with one-command rollback, backed by automated Stylelint and zero-output config checks.
 
 ---
 
 ## Quick Start
 
 ```bash
-chmod +x xyz-scss-gen.sh
+chmod +x ./xyz-scss-gen.sh
 
-# 1. Preview without writing to disk (Law 3)
-./xyz-scss-gen.sh init ./xyz-framework --dry-run
+# 1. Scaffold the framework, install pinned tools, compile all 3 default themes, and run checks
+./xyz-scss-gen.sh init ./xyz-bootstrap
 
-# 2. Scaffold the framework, install pinned tools, compile, and run all 6 gates
-./xyz-scss-gen.sh init ./xyz-framework
+# 2. Launch the interactive Web Theme Studio (default port: 8080)
+./xyz-scss-gen.sh serve ./xyz-bootstrap
+```
 
-# 3. Preview the Interface Harmony Canvas in your browser
-# (Optional local server for clean ?theme= URLs)
-python3 -m http.server 8080 --directory ./xyz-framework
-# Open: http://localhost:8080/index.html
+Open your browser to preview the **3 locked-in default themes**:
+
+| Theme | Preview URL | Primary | Secondary | Dark | Radius |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Core** *(Bootstrap 5.3)* | `http://localhost:8080/index.html` | `#0d6efd` | `#6c757d` | `#212529` | `0.375rem` |
+| **Emerald Studio** | `http://localhost:8080/index.html?theme=emerald-studio` | `#0f766e` | `#475569` | `#134e4a` | `0.5rem` |
+| **Mono Ink** | `http://localhost:8080/index.html?theme=mono-ink` | `#18181b` | `#52525b` | `#09090b` | `0.125rem` |
+
+---
+
+## Repository Artifacts & Architecture
+
+Every file in the workspace has a single, clear responsibility following the **ITCSS + 7-1 Hybrid** pattern:
+
+```text
+xyz-scss-gen/
+├── xyz-scss-gen.sh                  # Portable CLI generator, compiler, and release manager
+├── README.md                        # Repository documentation & architectural blueprint
+└── xyz-bootstrap/                   # Generated framework & studio workspace
+    ├── index.html                   # Interactive Theme Studio + full Bootstrap 5.3 kitchen sink
+    ├── components.manifest          # Source of truth: active Layer 06 components (renders main.scss)
+    ├── themes.manifest              # Source of truth: registered standalone client themes
+    ├── package.json                 # Pinned Node 20+ devDependencies (sass, stylelint@^16)
+    ├── .stylelintrc.json            # Enforces @use encapsulation, no @extend/@import, shallow depth
+    ├── presets/                     # Portable JSON Theme Profiles (import/export/CLI-ready)
+    │   ├── core.json                # Locked default: Bootstrap 5.3 Core
+    │   ├── emerald-studio.json      # Locked default: Emerald Studio
+    │   └── mono-ink.json            # Locked default: Mono Ink
+    ├── scripts/
+    │   ├── studio-server.mjs        # Zero-dependency Node HTTP server + /api/* build bridge
+    │   └── test-framework.mjs       # Automated verification suite (zero-output, lint, builds, presets)
+    ├── scss/
+    │   ├── 01-settings/             # Output-free Sass maps (!default): _colors, _typography, _layout
+    │   ├── 02-tools/                # Output-free functions, contrast/tint/shade math, mixins, @error guards
+    │   ├── 03-generic/              # Bootstrap 5.3 _reboot.scss
+    │   ├── 04-elements/             # :root light/dark CSS custom property bridge + typography scale
+    │   ├── 05-objects/              # .container, .container-fluid, 12-column responsive Flex Grid
+    │   ├── 06-components/           # Opt-in modules: buttons, forms, tables, nav, cards, feedback, overlays
+    │   ├── 07-utilities/            # Minimalist spacing, flex, color, typography & a11y helpers
+    │   ├── themes/                  # Client !default override entry points (<name>.scss)
+    │   ├── main.scss                # Auto-generated from components.manifest
+    │   └── styleguide.scss          # Studio-only toolbar & grid specimen styles (never in prod CSS)
+    └── dist/
+        └── release/
+            ├── current -> builds/<timestamp>-<sha>/   # Active release symlink
+            ├── old     -> builds/<previous>/          # Previous release symlink (instant rollback)
+            └── builds/<timestamp>-<sha>/
+                ├── main.css                           # Minified Core bundle (+ .map)
+                ├── styleguide.css                     # Minified Studio UI styles
+                └── themes/<name>.css                  # Standalone minified client theme bundles
+```
+
+---
+
+## Using the Web Theme Studio (`index.html`)
+
+When running `./xyz-scss-gen.sh serve ./xyz-bootstrap`, `index.html` connects to `scripts/studio-server.mjs` and acts as a visual profile generator:
+
+1. **Inspect & Switch Themes:** Use the top dropdown to switch between `core`, `emerald-studio`, `mono-ink`, or any custom theme you create. Toggle **Light / Dark** to verify `[data-bs-theme="dark"]` contrast automatically.
+2. **Live Token Tweaking:** Adjust **Primary**, **Secondary**, **Dark**, and **Border Radius** sliders to preview changes instantaneously via CSS custom properties.
+3. **Opt-In Component Pruning:** Check or uncheck Layer 06 modules (`buttons`, `forms`, `tables`, `nav`, `cards`, `feedback`, `overlays`) to shrink your compiled CSS to only what your project uses.
+4. **Generate & Ship:**
+   * **Save Theme & Release:** Saves `presets/<name>.json` + `scss/themes/<name>.scss`, compiles a standalone `dist/release/current/themes/<name>.css`, and rotates `current` -> `old`.
+   * **Promote to Core `main.css`:** Writes your active tokens and component selections directly into `scss/01-settings/` and `components.manifest`, recompiling `dist/release/current/main.css` as your new baseline framework.
+   * **Export Preset JSON:** Downloads your current configuration as `<name>.json` so you can version-control it or apply it to another project.
+   * **Rollback to Old:** Immediately flips `dist/release/old` back to `dist/release/current`.
+
+### Dropping a Generated Theme into Any HTML Project
+
+Each compiled theme is a completely self-contained stylesheet (no external Bootstrap CDN or runtime JS required):
+
+```html
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="dist/release/current/themes/emerald-studio.css" />
+</head>
+<body>
+  <main class="container py-5">
+    <h1 class="display-5 fw-semibold">Ready in 30 Seconds</h1>
+    <button class="btn btn-primary">Launch</button>
+  </main>
+</body>
+</html>
+```
+
+---
+
+## Theme Profile Schema (`presets/*.json`)
+
+Theme profiles are plain JSON files that capture every customizable scope of a build:
+
+```json
+{
+  "name": "ocean-minimal",
+  "primary": "#0369a1",
+  "secondary": "#475569",
+  "dark": "#0c4a6e",
+  "radius": "0.5rem",
+  "components": [
+    "buttons",
+    "forms",
+    "tables",
+    "nav",
+    "cards",
+    "feedback",
+    "overlays"
+  ]
+}
+```
+
+Apply any profile from the CLI to build it as a standalone theme, or pass `--promote` to bake it directly into core `main.css`:
+
+```bash
+# Build as a standalone theme (dist/release/current/themes/ocean-minimal.css)
+./xyz-scss-gen.sh apply-preset ./xyz-bootstrap/presets/ocean-minimal.json ./xyz-bootstrap
+
+# Promote profile directly into core dist/release/current/main.css
+./xyz-scss-gen.sh apply-preset ./xyz-bootstrap/presets/ocean-minimal.json ./xyz-bootstrap --promote
 ```
 
 ---
 
 ## CLI Reference
 
-| Command | Purpose |
+| Command | Description |
 | :--- | :--- |
-| `./xyz-scss-gen.sh init [dir] [--dry-run]` | Scaffolds or idempotently upgrades the ITCSS/7-1 framework, installs pinned Node 20+ devDependencies, and runs all 6 compliance gates. |
-| `./xyz-scss-gen.sh add-component <name> [dir] [--dry-run]` | Creates a flat, searchable BEM partial (`scss/06-components/_<name>.scss`), registers it in `components.manifest`, and regenerates `scss/main.scss`. |
-| `./xyz-scss-gen.sh add-theme <name> [dir] [options] [--dry-run]` | Generates a client-branded override (`scss/themes/<name>.scss`) and registers it in `themes.manifest` without modifying core SCSS. |
-| `./xyz-scss-gen.sh build [dir] [--dry-run]` | Compiles `main.css`, `styleguide.css`, and every theme in `themes.manifest` into a hashed release and atomically swaps `dist/current`. |
-| `./xyz-scss-gen.sh test [dir]` | Runs the full 6-gate BSFD & Stylelint suite (including sandboxed component & theme extensibility proofs). |
+| `./xyz-scss-gen.sh init [dir]` | Scaffolds the workspace, installs Node 20+ devDependencies, compiles all 3 default themes, and runs `test`. |
+| `./xyz-scss-gen.sh serve [dir] [port]` | Starts the local Theme Studio server (default port `8080`). |
+| `./xyz-scss-gen.sh add-theme <name> [dir] [flags]` | Generates `scss/themes/<name>.scss` + `presets/<name>.json`, registers in `themes.manifest`, and builds. |
+| `./xyz-scss-gen.sh add-component <name> [dir]` | Creates `scss/06-components/_<name>.scss`, wires it into `components.manifest` + `main.scss`, and builds. |
+| `./xyz-scss-gen.sh apply-preset <file.json> [dir] [--promote]` | Applies a JSON profile as a theme (or promotes it to core `main.css` with `--promote`). |
+| `./xyz-scss-gen.sh promote <theme_name> [dir]` | Shortcut to promote `presets/<theme_name>.json` into core `main.css`. |
+| `./xyz-scss-gen.sh build [dir]` | Compiles `main.css`, `styleguide.css`, and all registered themes; rotates `dist/release/current` -> `old`. |
+| `./xyz-scss-gen.sh rollback [dir]` | Swaps `dist/release/old` back to `dist/release/current`. |
+| `./xyz-scss-gen.sh test [dir]` | Verifies zero-output settings/tools, Stylelint rules, compiled theme bundles, and preset files. |
 
-### `add-theme` Options
+### `add-theme` Flags
 
-| Flag | Default | Validation Rule |
+| Flag | Default | Notes |
 | :--- | :--- | :--- |
-| `--primary=#hex` | `#1e40af` | 6-digit hex color (auto-normalized to lowercase) |
-| `--accent=#hex` | `#0ea5e9` | 6-digit hex color |
-| `--dark=#hex` | `#0f172a` | 6-digit hex color (headings, nav brand, high-contrast ink) |
-| `--radius=<val>` | `0.5rem` | Numeric value with `rem`, `px`, or `em` unit |
+| `--primary=#hex` | `#0d6efd` | Primary brand action color (auto-generates subtle bg, border, emphasis, and dark-mode tints) |
+| `--secondary=#hex` | `#6c757d` | Secondary/muted UI color |
+| `--dark=#hex` | `#212529` | High-contrast dark surface & text accent |
+| `--radius=<val>` | `0.375rem` | Global border radius (`0`, `0.125rem`, `0.5rem`, `6px`, etc.; zero values auto-normalize to `0`) |
 
 ---
 
-## Minimalist Theme Gallery (Copy-Paste Recipes)
+## Local Studio API (`scripts/studio-server.mjs`)
 
-Each theme overrides only a handful of tokens via Sass `!default` while inheriting the entire responsive grid, accessible focus rings, reading measure (`52ch–78ch`), and semantic alert palette from the core.
+For tooling or future UI integrations, the local studio server exposes four JSON endpoints:
 
-### 1. Emerald Studio *(Modern Organic)*
-Balanced deep teal with warm amber accents and friendly rounded corners.
-```bash
-./xyz-scss-gen.sh add-theme emerald-studio ./xyz-framework \
-  --primary=#0f766e --accent=#f59e0b --dark=#134e4a --radius=0.75rem
-```
-*Preview:* `index.html?theme=emerald-studio`
-
-### 2. Mono Ink *(Architectural Monochrome)*
-Ultra-clean gallery minimalism—high-contrast graphite ink and crisp, subtle corners.
-```bash
-./xyz-scss-gen.sh add-theme mono-ink ./xyz-framework \
-  --primary=#18181b --accent=#52525b --dark=#09090b --radius=0.125rem
-```
-*Preview:* `index.html?theme=mono-ink`
-
-### 3. Swiss Signal *(International Typographic)*
-Zero-radius brutalist clarity with a single bold signal-red primary action color.
-```bash
-./xyz-scss-gen.sh add-theme swiss-signal ./xyz-framework \
-  --primary=#dc2626 --accent=#111827 --dark=#09090b --radius=0rem
-```
-*Preview:* `index.html?theme=swiss-signal`
-
-### 4. Warm Editorial *(Studio & Publishing)*
-Earthy terracotta and muted ochre paired with warm charcoal typography.
-```bash
-./xyz-scss-gen.sh add-theme warm-editorial ./xyz-framework \
-  --primary=#9a3412 --accent=#d97706 --dark=#292524 --radius=0.375rem
-```
-*Preview:* `index.html?theme=warm-editorial`
-
-### 5. Nordic Slate *(Calm SaaS / B2B)*
-Restrained slate tones designed for low-noise dashboards and documentation sites.
-```bash
-./xyz-scss-gen.sh add-theme nordic-slate ./xyz-framework \
-  --primary=#334155 --accent=#0284c7 --dark=#0f172a --radius=0.5rem
-```
-*Preview:* `index.html?theme=nordic-slate`
-
-### 6. Soft Botanical *(Wellness & Lifestyle)*
-Muted moss greens with generous, soft container radii.
-```bash
-./xyz-scss-gen.sh add-theme soft-botanical ./xyz-framework \
-  --primary=#3f6212 --accent=#65a30d --dark=#1a2e05 --radius=1rem
-```
-*Preview:* `index.html?theme=soft-botanical`
-
-### Generate All 6 Themes at Once
-```bash
-./xyz-scss-gen.sh add-theme emerald-studio ./xyz-framework --primary=#0f766e --accent=#f59e0b --dark=#134e4a --radius=0.75rem
-./xyz-scss-gen.sh add-theme mono-ink       ./xyz-framework --primary=#18181b --accent=#52525b --dark=#09090b --radius=0.125rem
-./xyz-scss-gen.sh add-theme swiss-signal   ./xyz-framework --primary=#dc2626 --accent=#111827 --dark=#09090b --radius=0rem
-./xyz-scss-gen.sh add-theme warm-editorial ./xyz-framework --primary=#9a3412 --accent=#d97706 --dark=#292524 --radius=0.375rem
-./xyz-scss-gen.sh add-theme nordic-slate   ./xyz-framework --primary=#334155 --accent=#0284c7 --dark=#0f172a --radius=0.5rem
-./xyz-scss-gen.sh add-theme soft-botanical ./xyz-framework --primary=#3f6212 --accent=#65a30d --dark=#1a2e05 --radius=1rem
-
-# Compile all themes atomically and verify all 6 gates
-./xyz-scss-gen.sh test ./xyz-framework
-```
-
-Then switch themes instantly in your browser via query string:
-* `index.html` *(XYZ Labs Core)*
-* `index.html?theme=emerald-studio`
-* `index.html?theme=mono-ink`
-* `index.html?theme=swiss-signal`
-* `index.html?theme=warm-editorial`
-* `index.html?theme=nordic-slate`
-* `index.html?theme=soft-botanical`
+| Method & Route | Purpose |
+| :--- | :--- |
+| `GET /api/state` | Returns registered themes, active/available components, all `presets/*.json`, and `current`/`old` release IDs. |
+| `POST /api/themes` | Writes `presets/<name>.json` and invokes `apply-preset` to publish a new standalone theme release. |
+| `POST /api/promote` | Writes `presets/core.json` and invokes `apply-preset --promote` to rebuild core `main.css`. |
+| `POST /api/rollback` | Invokes `rollback` to swap `dist/release/old` back to `dist/release/current`. |
 
 ---
 
-## Deepening a Client Theme (Beyond CLI Flags)
+## XYZ Labs Engineering Standards & Guardrails
 
-Once `add-theme` generates `scss/themes/<name>.scss`, you can open it and override any key from `$colors`, `$layout`, or `$spacing` without touching core files. `add-theme` is idempotent and will never overwrite your custom edits:
-
-```scss
-// scss/themes/warm-editorial.scss
-@use '../01-settings' as s with (
-  $color-overrides: (
-    'brand-primary': #9a3412,
-    'brand-accent': #d97706,
-    'brand-dark': #292524,
-    'surface': #fafaf9,        // Warm paper background
-    'surface-muted': #f5f5f4,  // Subtle stone tint
-    'border': #e7e5e4,
-  ),
-  $layout-overrides: (
-    'radius-md': 0.375rem,
-    'container-max': 68rem,
-  )
-);
-@use '../main';
-```
-
-Run `./xyz-scss-gen.sh build ./xyz-framework` (or `test`) to emit the updated single-file bundle at `dist/current/themes/warm-editorial.css`.
-
-### Using a Compiled Theme in Production HTML
-Drop a single `<link>` tag into any client site—no extra HTTP requests, no runtime JS required:
-
-```html
-<link rel="stylesheet" href="dist/current/themes/warm-editorial.css" />
-```
-
----
-
-## Architecture Map (ITCSS + 7-1 Hybrid)
-
-```text
-xyz-framework/
-├── components.manifest        # Law 1 owner: active Layer 06 components
-├── themes.manifest            # Law 1 owner: active client themes
-├── index.html                 # Interface Harmony Canvas (+ live ?theme= & token sliders)
-├── dist/
-│   ├── current -> releases/<sha256>/   # Atomic active release pointer
-│   ├── prev    -> releases/<old>/      # Previous release pointer for rollback
-│   └── releases/<sha256>/
-│       ├── main.css           # Minified XYZ Labs core bundle
-│       ├── styleguide.css     # Canvas-only toolbar & swatch styles
-│       └── themes/<name>.css  # Minified standalone client bundles
-└── scss/
-    ├── 01-settings/           # Output-free Sass maps (!default)
-    ├── 02-tools/              # Output-free functions, mixins, @error guards
-    ├── 03-generic/            # Box-sizing & reset
-    ├── 04-elements/           # :root CSS vars bridge, base typography, fluid media
-    ├── 05-objects/            # OOCSS layout primitives (.o-container, .o-grid, .o-stack, .o-media)
-    ├── 06-components/         # Flat, searchable BEM modules (.c-btn, .c-nav, .c-field, .c-card)
-    ├── 07-utilities/          # Accessibility & trumps (.u-skip-link, .u-sr-only, .u-hidden)
-    ├── themes/                # Client !default override entry points
-    ├── main.scss              # Auto-generated from components.manifest
-    └── styleguide.scss        # Separate styleguide entry point
-```
-
----
-
-## The 6 Automated BSFD Gates (`test`)
-
-Running `./xyz-scss-gen.sh test ./xyz-framework` verifies every rule automatically:
-
-1. **Gate 1 (Law 1):** `01-settings` and `02-tools` compile to `0` bytes of CSS.
-2. **Gate 2 (Sass Standards):** Stylelint passes with zero `@import`, zero `@extend`, shallow nesting, and flat searchable BEM.
-3. **Gate 3 (Law 3):** Unknown token keys trigger compile-time `@error` before any CSS is emitted.
-4. **Gate 4 (Law 4):** Two consecutive builds produce identical SHA-256 hashes and flip `dist/current` atomically.
-5. **Gate 5 (Component Proof):** Sandboxed `add-component` passes `--dry-run`, lint, build, and idempotency.
-6. **Gate 6 (Theme Proof):** Sandboxed `add-theme` rejects invalid hex colors, passes `--dry-run`, merges client overrides with untouched core defaults, passes Stylelint, and proves idempotency.
+1. **Output-Free Configuration:** `scss/01-settings/` and `scss/02-tools/` must
