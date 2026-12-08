@@ -1,0 +1,42 @@
+@use 'sass:map';
+
+/// Bootstrap 5.3 semantic theme palette.
+$_default-theme-colors: (
+  'primary': #0d6efd,
+  'secondary': #6c757d,
+  'success': #198754,
+  'info': #0dcaf0,
+  'warning': #ffc107,
+  'danger': #dc3545,
+  'light': #f8f9fa,
+  'dark': #212529,
+);
+
+/// Partial overrides for client themes.
+$theme-color-overrides: () !default;
+
+/// Resolved semantic theme colors.
+$theme-colors: map.merge($_default-theme-colors, $theme-color-overrides) !default;
+
+/// Neutral gray scale.
+$grays: (
+  '100': #f8f9fa,
+  '200': #e9ecef,
+  '300': #dee2e6,
+  '400': #ced4da,
+  '500': #adb5bd,
+  '600': #6c757d,
+  '700': #495057,
+  '800': #343a40,
+  '900': #212529,
+) !default;
+
+/// Core accent tokens.
+$base-colors: (
+  'white': #ffffff,
+  'black': #000000,
+  'code': #d63384,
+  'code-dark': #e685b5,
+  'highlight-bg': #fff3cd,
+  'highlight-bg-dark': #664d03,
+) !default;

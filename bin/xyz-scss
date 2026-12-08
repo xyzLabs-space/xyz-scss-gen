@@ -1,0 +1,170 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# ==============================================================================
+# XYZ Labs Bootstrap 5.3 SCSS Framework Generator & Theme Studio (v2.0 Modular)
+# ==============================================================================
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+CLI_ENTRYPOINT="${ROOT_DIR}/bin/xyz-scss"
+
+# Load single-responsibility library modules
+source "${ROOT_DIR}/lib/fs.sh"
+source "${ROOT_DIR}/lib/manifest.sh"
+source "${ROOT_DIR}/lib/tokens.sh"
+source "${ROOT_DIR}/lib/build.sh"
+
+# ==============================================================================
+# COMMAND: init [dir]
+# ==============================================================================
+cmd_init() {
+  local dir="${1:-./xyz-bootstrap}"
+  require_cmd node
+  require_cmd npm
+
+  echo "🚀 Initializing XYZ Labs Bootstrap 5.3 Theme Studio (v2.0) at ${dir}..."
+  mkdir -p "${dir}"/{scss,presets,scripts,dist/release/builds}
+
+  # Copy real template files (no heredoc escaping)
+  cp -R "${ROOT_DIR}/templates/scss/." "${dir}/scss/"
+  cp -R "${ROOT_DIR}/templates/presets/." "${dir}/presets/"
+  cp "${ROOT_DIR}/templates/studio/index.html" "${dir}/index.html"
+  cp "${ROOT_DIR}/templates/studio/studio-server.mjs" "${dir}/scripts/studio-server.mjs"
+  cp "${ROOT_DIR}/templates/config/.stylelintrc.json" "${dir}/.stylelintrc.json"
+  cp "${ROOT_DIR}/tests/test-framework.mjs" "${dir}/scripts/test-framework.mjs"
+
+  # Preserve existing user manifests & package.json on re-init
+  [[ -f "${dir}/components.manifest" ]] || cp "${ROOT_DIR}/templates/config/components.manifest" "${dir}/components.manifest"
+  [[ -f "${dir}/themes.manifest" ]]     || cp "${ROOT_DIR}/templates/config/themes.manifest" "${dir}/themes.manifest"
+  [[ -f "${dir}/package.json" ]]        || cp "${ROOT_DIR}/templates/config/package.json" "${dir}/package.json"
+
+  # Re-render main.scss from components.manifest
+  write_file "${dir}/scss/main.scss" "$(render_main_scss "${dir}/components.manifest")"
+
+  if [[ ! -d "${dir}/node_modules/sass" ]]; then
+    echo "📦 Installing Node 20+ compatible devDependencies (sass, stylelint@^16, stylelint-config-standard-scss@^14)..."
+    (cd "${dir}" && npm install --save-dev --save-exact sass stylelint@^16 stylelint-config-standard-scss@^14 >/dev/null)
+  fi
+
+  cmd_test "$dir"
+  echo "✨ Ready! Run './bin/xyz-scss serve ${dir}' to open the live Theme Studio."
+}
+
+# ==============================================================================
+# COMMAND: add-theme <name> [dir] [flags]
+# ==============================================================================
+cmd_add_theme() {
+  local name="${1:-}" dir="${2:-./xyz-bootstrap}"
+  local primary="${3:-#0d6efd}" secondary="${4:-#6c757d}" dark="${5:-#212529}"
+  local radius
+  radius="$(normalize_radius "${6:-0.375rem}")"
+
+  validate_slug "theme name" "$name"
+  [[ "$name" != "core" && "$name" != "main" ]] || { echo "❌ Reserved theme name: ${name}" >&2; exit 1; }
+
+  write_theme_scss "$dir" "$name" "$primary" "$secondary" "$dark" "$radius"
+  ensure_manifest_entry "${dir}/themes.manifest" "$name"
+  write_file "${dir}/presets/${name}.json" "{\"name\":\"${name}\",\"primary\":\"${primary,,}\",\"secondary\":\"${secondary,,}\",\"dark\":\"${dark,,}\",\"radius\":\"${radius}\"}"
+
+  cmd_build "$dir"
+  echo "✅ Theme '${name}' published to dist/release/current/themes/${name}.css"
+}
+
+# ==============================================================================
+# COMMAND: apply-preset <preset.json> [dir] [--promote]
+# ==============================================================================
+cmd_apply_preset() {
+  local preset_file="${1:-}" dir="${2:-./xyz-bootstrap}" promote="${3:-no}"
+  [[ -f "$preset_file" ]] || { echo "❌ Preset file not found: ${preset_file}" >&2; exit 1; }
+
+  local vals
+  vals="$(node "${ROOT_DIR}/lib/presets.mjs" "$preset_file" "$dir")"
+
+  local p_name p_primary p_secondary p_dark p_radius
+  IFS='|' read -r p_name p_primary p_secondary p_dark p_radius <<< "$vals"
+
+  write_file "${dir}/scss/main.scss" "$(render_main_scss "${dir}/components.manifest")"
+
+  if [[ "$promote" == "yes" || "$p_name" == "core" ]]; then
+    write_core_tokens "$dir" "$p_primary" "$p_secondary" "$p_dark" "$p_radius"
+    cmd_build "$dir"
+    echo "✅ Promoted '${p_name}' into core dist/release/current/main.css"
+  else
+    cmd_add_theme "$p_name" "$dir" "$p_primary" "$p_secondary" "$p_dark" "$p_radius"
+  fi
+}
+
+# ==============================================================================
+# COMMAND: promote <theme_name> [dir]
+# ==============================================================================
+cmd_promote() {
+  local name="${1:-}" dir="${2:-./xyz-bootstrap}"
+  cmd_apply_preset "${dir}/presets/${name}.json" "$dir" "yes"
+}
+
+# ==============================================================================
+# COMMAND: add-component <name> [dir]
+# ==============================================================================
+cmd_add_component() {
+  local comp="${1:-}" dir="${2:-./xyz-bootstrap}"
+  validate_slug "component name" "$comp"
+
+  local comp_file="${dir}/scss/06-components/_${comp}.scss"
+  if [[ ! -f "$comp_file" ]]; then
+    write_file "$comp_file" ".xyz-${comp} { padding: 1rem; color: var(--bs-body-color); background-color: var(--bs-tertiary-bg); border: var(--bs-border-width) solid var(--bs-border-color); border-radius: var(--bs-border-radius); }"
+  fi
+
+  ensure_manifest_entry "${dir}/components.manifest" "$comp"
+  write_file "${dir}/scss/main.scss" "$(render_main_scss "${dir}/components.manifest")"
+  cmd_build "$dir"
+  echo "✅ Component '${comp}' added and compiled."
+}
+
+# ==============================================================================
+# CLI Router
+# ==============================================================================
+COMMAND="${1:-}"
+shift || true
+
+PROMOTE="no"
+OPT_PRIMARY="#0d6efd"
+OPT_SECONDARY="#6c757d"
+OPT_DARK="#212529"
+OPT_RADIUS="0.375rem"
+ARGS=()
+
+for arg in "$@"; do
+  case "$arg" in
+    --promote)     PROMOTE="yes" ;;
+    --primary=*)   OPT_PRIMARY="${arg#*=}" ;;
+    --secondary=*) OPT_SECONDARY="${arg#*=}" ;;
+    --dark=*)      OPT_DARK="${arg#*=}" ;;
+    --radius=*)    OPT_RADIUS="${arg#*=}" ;;
+    *)             ARGS+=("$arg") ;;
+  esac
+done
+
+case "$COMMAND" in
+  init)          cmd_init "${ARGS[0]:-./xyz-bootstrap}" ;;
+  build)         cmd_build "${ARGS[0]:-./xyz-bootstrap}" ;;
+  rollback)      cmd_rollback "${ARGS[0]:-./xyz-bootstrap}" ;;
+  serve)         cmd_serve "${ARGS[0]:-./xyz-bootstrap}" "${ARGS[1]:-8080}" ;;
+  add-theme)     cmd_add_theme "${ARGS[0]:-}" "${ARGS[1]:-./xyz-bootstrap}" "$OPT_PRIMARY" "$OPT_SECONDARY" "$OPT_DARK" "$OPT_RADIUS" ;;
+  add-component) cmd_add_component "${ARGS[0]:-}" "${ARGS[1]:-./xyz-bootstrap}" ;;
+  apply-preset)  cmd_apply_preset "${ARGS[0]:-}" "${ARGS[1]:-./xyz-bootstrap}" "$PROMOTE" ;;
+  promote)       cmd_promote "${ARGS[0]:-}" "${ARGS[1]:-./xyz-bootstrap}" ;;
+  test)          cmd_test "${ARGS[0]:-./xyz-bootstrap}" ;;
+  *)
+    echo "Usage:"
+    echo "  $0 init [dir]"
+    echo "  $0 serve [dir] [port]"
+    echo "  $0 add-theme <name> [dir] [--primary=#hex] [--secondary=#hex] [--dark=#hex] [--radius=0.375rem]"
+    echo "  $0 add-component <name> [dir]"
+    echo "  $0 apply-preset <preset.json> [dir] [--promote]"
+    echo "  $0 promote <theme_name> [dir]"
+    echo "  $0 build [dir]"
+    echo "  $0 rollback [dir]"
+    echo "  $0 test [dir]"
+    exit 1
+    ;;
+esac

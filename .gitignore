@@ -1,0 +1,5 @@
+node_modules/
+xyz-bootstrap/
+dist/
+*.tmp.*
+.DS_Store

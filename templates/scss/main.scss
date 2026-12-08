@@ -1,0 +1,16 @@
+// AUTO-GENERATED from components.manifest.
+// 01-settings & 02-tools are output-free and loaded locally via @use.
+
+@use '03-generic/reboot';
+@use '04-elements/root';
+@use '04-elements/typography';
+@use '05-objects/containers';
+@use '05-objects/grid';
+@use '06-components/buttons';
+@use '06-components/forms';
+@use '06-components/tables';
+@use '06-components/nav';
+@use '06-components/cards';
+@use '06-components/feedback';
+@use '06-components/overlays';
+@use '07-utilities/utilities';

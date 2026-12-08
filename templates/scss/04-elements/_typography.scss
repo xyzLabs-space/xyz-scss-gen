@@ -1,0 +1,14 @@
+@use '../01-settings' as s;
+
+@each $level, $size in s.$heading-sizes {
+  h#{$level},
+  .h#{$level} { font-size: $size; }
+}
+
+@each $level, $size in s.$display-sizes {
+  .display-#{$level} { font-size: $size; font-weight: 300; line-height: 1.2; }
+}
+
+.lead { font-size: 1.25rem; font-weight: 300; }
+.list-unstyled { padding-left: 0; list-style: none; }
+.img-fluid { max-width: 100%; height: auto; }

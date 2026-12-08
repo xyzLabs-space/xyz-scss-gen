@@ -1,4 +1,4 @@
-# XYZ Labs Bootstrap 5.3 SCSS Framework & Theme Studio
+# XYZ Labs Bootstrap 5.3 SCSS Framework & Theme Studio (v2.0)
 
 A minimalist, modular, Bootstrap 5.3-based SCSS framework and interactive **Theme Studio** built for **lazy-mode front-end development**.
 
@@ -6,28 +6,18 @@ Open `index.html` in your browser, tweak colors, corner radii, and active compon
 
 ---
 
-## Why This Exists
-
-* **Zero-Friction Prototyping ("Lazy Mode"):** Use familiar Bootstrap 5.3 classes (`.container`, `.row`, `.col-md-4`, `.btn-primary`, `.card`, `.form-control`, `[data-bs-theme="dark"]`) without shipping 200KB+ of unused bloat.
-* **Three Workflows, One Source of Truth:** Generate themes and custom core builds via the **Web Theme Studio (`index.html`)**, **CLI flags**, or **pre-configured JSON profile files** (`presets/*.json`).
-* **Strict Separation of Concerns:** Output-free Sass maps (`01-settings/` & `02-tools/`) own all design tokens; manifests own active components and themes; release pointers (`dist/release/current` & `dist/release/old`) isolate builds from live previews.
-* **Built-In Safety Net:** Every build rotates `dist/release/current` -> `dist/release/old` with one-command rollback, backed by automated Stylelint and zero-output config checks.
-
----
-
 ## Quick Start
 
 ```bash
-chmod +x ./xyz-scss-gen.sh
-
-# 1. Scaffold the framework, install pinned tools, compile all 3 default themes, and run checks
-./xyz-scss-gen.sh init ./xyz-bootstrap
+# 1. Scaffold the framework, compile the 3 locked default themes, and run checks
+./bin/xyz-scss init ./xyz-bootstrap
+# (Backwards-compatible wrapper also works: ./xyz-scss-gen.sh init ./xyz-bootstrap)
 
 # 2. Launch the interactive Web Theme Studio (default port: 8080)
-./xyz-scss-gen.sh serve ./xyz-bootstrap
+./bin/xyz-scss serve ./xyz-bootstrap
 ```
 
-Open your browser to preview the **3 locked-in default themes**:
+Preview the **3 locked-in default themes**:
 
 | Theme | Preview URL | Primary | Secondary | Dark | Radius |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -37,118 +27,45 @@ Open your browser to preview the **3 locked-in default themes**:
 
 ---
 
-## Repository Artifacts & Architecture
+## v2.0 Modular Repository Architecture
 
-Every file in the workspace has a single, clear responsibility following the **ITCSS + 7-1 Hybrid** pattern:
+Separated by concern so templates can be edited with full IDE syntax highlighting and linted directly:
 
 ```text
 xyz-scss-gen/
-├── xyz-scss-gen.sh                  # Portable CLI generator, compiler, and release manager
-├── README.md                        # Repository documentation & architectural blueprint
-└── xyz-bootstrap/                   # Generated framework & studio workspace
-    ├── index.html                   # Interactive Theme Studio + full Bootstrap 5.3 kitchen sink
-    ├── components.manifest          # Source of truth: active Layer 06 components (renders main.scss)
-    ├── themes.manifest              # Source of truth: registered standalone client themes
-    ├── package.json                 # Pinned Node 20+ devDependencies (sass, stylelint@^16)
-    ├── .stylelintrc.json            # Enforces @use encapsulation, no @extend/@import, shallow depth
-    ├── presets/                     # Portable JSON Theme Profiles (import/export/CLI-ready)
-    │   ├── core.json                # Locked default: Bootstrap 5.3 Core
-    │   ├── emerald-studio.json      # Locked default: Emerald Studio
-    │   └── mono-ink.json            # Locked default: Mono Ink
-    ├── scripts/
-    │   ├── studio-server.mjs        # Zero-dependency Node HTTP server + /api/* build bridge
-    │   └── test-framework.mjs       # Automated verification suite (zero-output, lint, builds, presets)
-    ├── scss/
-    │   ├── 01-settings/             # Output-free Sass maps (!default): _colors, _typography, _layout
-    │   ├── 02-tools/                # Output-free functions, contrast/tint/shade math, mixins, @error guards
-    │   ├── 03-generic/              # Bootstrap 5.3 _reboot.scss
-    │   ├── 04-elements/             # :root light/dark CSS custom property bridge + typography scale
-    │   ├── 05-objects/              # .container, .container-fluid, 12-column responsive Flex Grid
-    │   ├── 06-components/           # Opt-in modules: buttons, forms, tables, nav, cards, feedback, overlays
-    │   ├── 07-utilities/            # Minimalist spacing, flex, color, typography & a11y helpers
-    │   ├── themes/                  # Client !default override entry points (<name>.scss)
-    │   ├── main.scss                # Auto-generated from components.manifest
-    │   └── styleguide.scss          # Studio-only toolbar & grid specimen styles (never in prod CSS)
-    └── dist/
-        └── release/
-            ├── current -> builds/<timestamp>-<sha>/   # Active release symlink
-            ├── old     -> builds/<previous>/          # Previous release symlink (instant rollback)
-            └── builds/<timestamp>-<sha>/
-                ├── main.css                           # Minified Core bundle (+ .map)
-                ├── styleguide.css                     # Minified Studio UI styles
-                └── themes/<name>.css                  # Standalone minified client theme bundles
+├── bin/
+│   └── xyz-scss                      # Thin CLI entry point (argument parsing & command dispatch)
+├── xyz-scss-gen.sh                   # Backwards-compatible wrapper delegating to bin/xyz-scss
+├── lib/
+│   ├── fs.sh                         # Atomic write_file(), normalize_radius(), slug validation
+│   ├── manifest.sh                   # Manifest registration & deterministic main.scss rendering
+│   ├── tokens.sh                     # Core Sass map token writer & client theme override generator
+│   ├── build.sh                      # Dart Sass compilation, dist/release/<current,old> rotation, serve, test
+│   └── presets.mjs                   # Pure Node JSON profile parser & components.manifest sync
+├── templates/
+│   ├── config/                       # Default components.manifest, themes.manifest, .stylelintrc.json, package.json
+│   ├── presets/                      # Locked JSON profiles: core.json, emerald-studio.json, mono-ink.json
+│   ├── scss/                         # Real ITCSS / 7-1 Bootstrap 5.3 SCSS partials (01-settings -> 07-utilities)
+│   └── studio/                       # Web Theme Studio UI (index.html) & local server (studio-server.mjs)
+└── tests/
+    ├── test-framework.mjs            # Workspace verification suite (zero-output, Stylelint, builds, presets)
+    └── verify-repo.sh                # Repo-level QA (bash/node syntax, sandboxed init+test, template linting)
 ```
 
 ---
 
 ## Using the Web Theme Studio (`index.html`)
 
-When running `./xyz-scss-gen.sh serve ./xyz-bootstrap`, `index.html` connects to `scripts/studio-server.mjs` and acts as a visual profile generator:
+When running `./bin/xyz-scss serve ./xyz-bootstrap`, `index.html` connects to `scripts/studio-server.mjs`:
 
-1. **Inspect & Switch Themes:** Use the top dropdown to switch between `core`, `emerald-studio`, `mono-ink`, or any custom theme you create. Toggle **Light / Dark** to verify `[data-bs-theme="dark"]` contrast automatically.
-2. **Live Token Tweaking:** Adjust **Primary**, **Secondary**, **Dark**, and **Border Radius** sliders to preview changes instantaneously via CSS custom properties.
-3. **Opt-In Component Pruning:** Check or uncheck Layer 06 modules (`buttons`, `forms`, `tables`, `nav`, `cards`, `feedback`, `overlays`) to shrink your compiled CSS to only what your project uses.
-4. **Generate & Ship:**
-   * **Save Theme & Release:** Saves `presets/<name>.json` + `scss/themes/<name>.scss`, compiles a standalone `dist/release/current/themes/<name>.css`, and rotates `current` -> `old`.
-   * **Promote to Core `main.css`:** Writes your active tokens and component selections directly into `scss/01-settings/` and `components.manifest`, recompiling `dist/release/current/main.css` as your new baseline framework.
-   * **Export Preset JSON:** Downloads your current configuration as `<name>.json` so you can version-control it or apply it to another project.
-   * **Rollback to Old:** Immediately flips `dist/release/old` back to `dist/release/current`.
-
-### Dropping a Generated Theme into Any HTML Project
-
-Each compiled theme is a completely self-contained stylesheet (no external Bootstrap CDN or runtime JS required):
-
-```html
-<!DOCTYPE html>
-<html lang="en" data-bs-theme="light">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="stylesheet" href="dist/release/current/themes/emerald-studio.css" />
-</head>
-<body>
-  <main class="container py-5">
-    <h1 class="display-5 fw-semibold">Ready in 30 Seconds</h1>
-    <button class="btn btn-primary">Launch</button>
-  </main>
-</body>
-</html>
-```
-
----
-
-## Theme Profile Schema (`presets/*.json`)
-
-Theme profiles are plain JSON files that capture every customizable scope of a build:
-
-```json
-{
-  "name": "ocean-minimal",
-  "primary": "#0369a1",
-  "secondary": "#475569",
-  "dark": "#0c4a6e",
-  "radius": "0.5rem",
-  "components": [
-    "buttons",
-    "forms",
-    "tables",
-    "nav",
-    "cards",
-    "feedback",
-    "overlays"
-  ]
-}
-```
-
-Apply any profile from the CLI to build it as a standalone theme, or pass `--promote` to bake it directly into core `main.css`:
-
-```bash
-# Build as a standalone theme (dist/release/current/themes/ocean-minimal.css)
-./xyz-scss-gen.sh apply-preset ./xyz-bootstrap/presets/ocean-minimal.json ./xyz-bootstrap
-
-# Promote profile directly into core dist/release/current/main.css
-./xyz-scss-gen.sh apply-preset ./xyz-bootstrap/presets/ocean-minimal.json ./xyz-bootstrap --promote
-```
+1. **Switch & Inspect:** Toggle between `core`, `emerald-studio`, `mono-ink`, or custom themes, and switch **Light / Dark** (`[data-bs-theme]`) live.
+2. **Tweak Tokens:** Adjust **Primary**, **Secondary**, **Dark**, and **Border Radius** with instant CSS custom property previews.
+3. **Prune Components:** Toggle Layer 06 modules (`buttons`, `forms`, `tables`, `nav`, `cards`, `feedback`, `overlays`) to ship only the CSS you need.
+4. **Release & Rollback:**
+   * **Save Theme & Release:** Generates `presets/<name>.json`, `scss/themes/<name>.scss`, and `dist/release/current/themes/<name>.css`.
+   * **Promote to Core `main.css`:** Writes active tokens and component selections into `scss/01-settings/` and rebuilds `dist/release/current/main.css`.
+   * **Rollback to Old:** Swaps `dist/release/old` back to `dist/release/current`.
+   * **Export Preset JSON:** Downloads a portable `<name>.json` profile for reuse via CLI.
 
 ---
 
@@ -156,40 +73,21 @@ Apply any profile from the CLI to build it as a standalone theme, or pass `--pro
 
 | Command | Description |
 | :--- | :--- |
-| `./xyz-scss-gen.sh init [dir]` | Scaffolds the workspace, installs Node 20+ devDependencies, compiles all 3 default themes, and runs `test`. |
-| `./xyz-scss-gen.sh serve [dir] [port]` | Starts the local Theme Studio server (default port `8080`). |
-| `./xyz-scss-gen.sh add-theme <name> [dir] [flags]` | Generates `scss/themes/<name>.scss` + `presets/<name>.json`, registers in `themes.manifest`, and builds. |
-| `./xyz-scss-gen.sh add-component <name> [dir]` | Creates `scss/06-components/_<name>.scss`, wires it into `components.manifest` + `main.scss`, and builds. |
-| `./xyz-scss-gen.sh apply-preset <file.json> [dir] [--promote]` | Applies a JSON profile as a theme (or promotes it to core `main.css` with `--promote`). |
-| `./xyz-scss-gen.sh promote <theme_name> [dir]` | Shortcut to promote `presets/<theme_name>.json` into core `main.css`. |
-| `./xyz-scss-gen.sh build [dir]` | Compiles `main.css`, `styleguide.css`, and all registered themes; rotates `dist/release/current` -> `old`. |
-| `./xyz-scss-gen.sh rollback [dir]` | Swaps `dist/release/old` back to `dist/release/current`. |
-| `./xyz-scss-gen.sh test [dir]` | Verifies zero-output settings/tools, Stylelint rules, compiled theme bundles, and preset files. |
-
-### `add-theme` Flags
-
-| Flag | Default | Notes |
-| :--- | :--- | :--- |
-| `--primary=#hex` | `#0d6efd` | Primary brand action color (auto-generates subtle bg, border, emphasis, and dark-mode tints) |
-| `--secondary=#hex` | `#6c757d` | Secondary/muted UI color |
-| `--dark=#hex` | `#212529` | High-contrast dark surface & text accent |
-| `--radius=<val>` | `0.375rem` | Global border radius (`0`, `0.125rem`, `0.5rem`, `6px`, etc.; zero values auto-normalize to `0`) |
+| `./bin/xyz-scss init [dir]` | Scaffolds a workspace from `templates/`, installs pinned devDependencies, builds, and runs `test`. |
+| `./bin/xyz-scss serve [dir] [port]` | Starts the local Theme Studio server (default port `8080`). |
+| `./bin/xyz-scss add-theme <name> [dir] [flags]` | Creates `scss/themes/<name>.scss` + `presets/<name>.json`, registers in `themes.manifest`, and builds. |
+| `./bin/xyz-scss add-component <name> [dir]` | Scaffolds `scss/06-components/_<name>.scss`, wires into `components.manifest` + `main.scss`, and builds. |
+| `./bin/xyz-scss apply-preset <file.json> [dir] [--promote]` | Applies a JSON profile as a theme (or promotes it to core `main.css` with `--promote`). |
+| `./bin/xyz-scss promote <theme_name> [dir]` | Shortcut to promote `presets/<theme_name>.json` into core `main.css`. |
+| `./bin/xyz-scss build [dir]` | Compiles `main.css`, `styleguide.css`, and all themes; rotates `dist/release/current` -> `old`. |
+| `./bin/xyz-scss rollback [dir]` | Swaps `dist/release/old` back to `dist/release/current`. |
+| `./bin/xyz-scss test [dir]` | Runs `test-framework.mjs` inside the workspace. |
+| `./tests/verify-repo.sh` | Runs full repo-level syntax, template Stylelint, and sandboxed end-to-end QA. |
 
 ---
 
-## Local Studio API (`scripts/studio-server.mjs`)
+## Next Milestones
 
-For tooling or future UI integrations, the local studio server exposes four JSON endpoints:
-
-| Method & Route | Purpose |
-| :--- | :--- |
-| `GET /api/state` | Returns registered themes, active/available components, all `presets/*.json`, and `current`/`old` release IDs. |
-| `POST /api/themes` | Writes `presets/<name>.json` and invokes `apply-preset` to publish a new standalone theme release. |
-| `POST /api/promote` | Writes `presets/core.json` and invokes `apply-preset --promote` to rebuild core `main.css`. |
-| `POST /api/rollback` | Invokes `rollback` to swap `dist/release/old` back to `dist/release/current`. |
-
----
-
-## XYZ Labs Engineering Standards & Guardrails
-
-1. **Output-Free Configuration:** `scss/01-settings/` and `scss/02-tools/` must
+* **`export-kit` Command & Studio Button:** One-click export of a self-contained starter folder/zip (`main.css`, `preset.json`, starter `index.html`).
+* **Expanded Profile Scope:** Font-stack presets, spacing density modes, and live WCAG contrast QA badges in `index.html`.
+* **XYZ Labs Agency Landing Page:** Dogfood the framework on a production landing page to refine utility and component coverage.

@@ -1,0 +1,31 @@
+@use '../01-settings' as s;
+
+.alert {
+  padding: 1rem;
+  margin-bottom: 1rem;
+  color: var(--bs-alert-color, inherit);
+  background-color: var(--bs-alert-bg, transparent);
+  border: var(--bs-border-width) solid var(--bs-alert-border-color, transparent);
+  border-radius: var(--bs-border-radius);
+}
+
+@each $name, $val in s.$theme-colors {
+  .alert-#{$name} {
+    --bs-alert-color: var(--bs-#{$name}-text-emphasis);
+    --bs-alert-bg: var(--bs-#{$name}-bg-subtle);
+    --bs-alert-border-color: var(--bs-#{$name}-border-subtle);
+  }
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.35em 0.65em;
+  font-size: 0.75em;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffffff;
+  border-radius: var(--bs-border-radius);
+}
+
+.progress { display: flex; height: 1rem; overflow: hidden; font-size: 0.75rem; background-color: var(--bs-secondary-bg); border-radius: var(--bs-border-radius); }
+.progress-bar { display: flex; flex-direction: column; justify-content: center; color: #ffffff; text-align: center; background-color: var(--bs-primary); }

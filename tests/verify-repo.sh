@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+echo "🔍 1/4 Checking Bash syntax (bin/, lib/, xyz-scss-gen.sh)..."
+bash -n "${ROOT_DIR}/bin/xyz-scss"
+bash -n "${ROOT_DIR}/xyz-scss-gen.sh"
+for f in "${ROOT_DIR}"/lib/*.sh; do
+  bash -n "$f"
+done
+echo "✅ Bash syntax clean."
+
+echo "🔍 2/4 Checking Node ESM syntax (lib/, templates/studio/, tests/)..."
+node --check "${ROOT_DIR}/lib/presets.mjs"
+node --check "${ROOT_DIR}/templates/studio/studio-server.mjs"
+node --check "${ROOT_DIR}/tests/test-framework.mjs"
+echo "✅ Node syntax clean."
+
+echo "🔍 3/4 Running end-to-end sandboxed init + test..."
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+# Reuse local node_modules if present to keep verification fast
+if [[ -d "${ROOT_DIR}/xyz-bootstrap/node_modules" ]]; then
+  ln -s "${ROOT_DIR}/xyz-bootstrap/node_modules" "${TMP_DIR}/node_modules"
+fi
+
+bash "${ROOT_DIR}/bin/xyz-scss" init "$TMP_DIR" >/dev/null
+bash "${ROOT_DIR}/xyz-scss-gen.sh" test "$TMP_DIR"
+
+echo "🔍 4/4 Linting source templates/scss/ directly..."
+(cd "$TMP_DIR" && npx stylelint "${ROOT_DIR}/templates/scss/**/*.scss" --config "${ROOT_DIR}/templates/config/.stylelintrc.json")
+echo "✅ Source templates/scss/ lint clean."
+
+echo ""
+echo "🎉 v2.0 REPOSITORY VERIFICATION PASSED!"

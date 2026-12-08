@@ -1,0 +1,9 @@
+@use 'sass:map';
+
+@function assert-map-key($map, $key, $map-name) {
+  @if not map.has-key($map, $key) {
+    @error 'XYZ Labs SCSS Error: Key "#{$key}" not found in $#{$map-name}.';
+  }
+
+  @return map.get($map, $key);
+}
