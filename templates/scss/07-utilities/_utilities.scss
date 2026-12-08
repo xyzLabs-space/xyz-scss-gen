@@ -1,0 +1,57 @@
+@use '../01-settings' as s;
+@use '../02-tools' as t;
+
+@each $val in (none, inline, inline-block, block, grid, flex, inline-flex) {
+  .d-#{$val} { display: $val !important; }
+}
+
+.flex-wrap { flex-wrap: wrap !important; }
+.justify-content-between { justify-content: space-between !important; }
+.justify-content-center { justify-content: center !important; }
+.align-items-center { align-items: center !important; }
+
+@each $k, $v in s.$spacers {
+  .m-#{$k} { margin: $v !important; }
+  .mt-#{$k} { margin-top: $v !important; }
+  .mb-#{$k} { margin-bottom: $v !important; }
+  .ms-#{$k} { margin-left: $v !important; }
+  .p-#{$k} { padding: $v !important; }
+  .pb-#{$k} { padding-bottom: $v !important; }
+  .gap-#{$k} { gap: $v !important; }
+}
+
+.ms-auto { margin-left: auto !important; }
+.border-bottom { border-bottom: var(--bs-border-width) solid var(--bs-border-color) !important; }
+.rounded-pill { border-radius: var(--bs-border-radius-pill) !important; }
+.shadow-sm { box-shadow: var(--bs-box-shadow-sm) !important; }
+
+@each $name, $val in s.$theme-colors {
+  $fg: t.contrast-text($val);
+
+  .text-#{$name} { color: var(--bs-#{$name}) !important; }
+  .bg-#{$name} { background-color: var(--bs-#{$name}) !important; }
+  .text-bg-#{$name} { color: #{$fg} !important; background-color: var(--bs-#{$name}) !important; }
+}
+
+.bg-body-tertiary { background-color: var(--bs-tertiary-bg) !important; }
+.text-body-secondary { color: var(--bs-secondary-color) !important; }
+.fw-semibold { font-weight: 600 !important; }
+.text-decoration-none { text-decoration: none !important; }
+
+.u-skip-link {
+  @include t.visually-hidden;
+
+  &:focus {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    width: auto;
+    height: auto;
+    clip: auto;
+    z-index: 1100;
+    padding: 0.5rem 1rem;
+    color: #ffffff;
+    background-color: var(--bs-primary);
+    border-radius: var(--bs-border-radius);
+  }
+}

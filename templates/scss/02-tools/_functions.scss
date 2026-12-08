@@ -1,0 +1,26 @@
+@use 'sass:color';
+@use 'sass:math';
+@use '../01-settings' as s;
+@use 'validation' as v;
+
+@function theme-color($key) { @return v.assert-map-key(s.$theme-colors, $key, 'theme-colors'); }
+@function gray($key) { @return v.assert-map-key(s.$grays, $key, 'grays'); }
+@function layout($key) { @return v.assert-map-key(s.$layout, $key, 'layout'); }
+@function tint($c, $w) { @return color.mix(#ffffff, $c, $w); }
+@function shade($c, $w) { @return color.mix(#000000, $c, $w); }
+
+@function rgb-channels($c) {
+  $r: math.round(color.channel($c, 'red', $space: rgb));
+  $g: math.round(color.channel($c, 'green', $space: rgb));
+  $b: math.round(color.channel($c, 'blue', $space: rgb));
+
+  @return #{$r}, #{$g}, #{$b};
+}
+
+@function contrast-text($c) {
+  @if color.channel($c, 'lightness', $space: hsl) > 58% {
+    @return #000000;
+  }
+
+  @return #ffffff;
+}

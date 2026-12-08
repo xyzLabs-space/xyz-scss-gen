@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>XYZ Labs — Bootstrap 5.3 Theme Studio</title>
+  <link id="theme-stylesheet" rel="stylesheet" href="dist/release/current/main.css" />
+  <link rel="stylesheet" href="dist/release/current/styleguide.css" />
+</head>
+<body>
+  <a href="#main-content" class="u-skip-link">Skip to main content</a>
+
+  <aside class="sg-studio" aria-label="XYZ Theme Studio">
+    <div class="container">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <strong>XYZ Studio</strong>
+        <select id="theme-picker" class="form-select form-select-sm" style="width:auto;" onchange="switchTheme(this.value)">
+          <option value="core">Core (main.css)</option>
+          <option value="emerald-studio">emerald-studio</option>
+          <option value="mono-ink">mono-ink</option>
+        </select>
+        <label class="d-inline-flex align-items-center gap-1">Primary <input id="in-primary" type="color" value="#0d6efd" oninput="livePreview()" /></label>
+        <label class="d-inline-flex align-items-center gap-1">Secondary <input id="in-secondary" type="color" value="#6c757d" oninput="livePreview()" /></label>
+        <label class="d-inline-flex align-items-center gap-1">Dark <input id="in-dark" type="color" value="#212529" oninput="livePreview()" /></label>
+        <label class="d-inline-flex align-items-center gap-1">Radius <input id="in-radius" type="range" min="0" max="1.25" step="0.125" value="0.375" oninput="livePreview()" /><code id="val-radius">0.375rem</code></label>
+        <button type="button" class="btn btn-sm btn-outline-light" onclick="toggleMode()">Light / Dark</button>
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <input id="in-name" type="text" class="form-control form-control-sm" style="width:12rem;" placeholder="new-theme-name" />
+        <button type="button" class="btn btn-sm btn-primary" onclick="saveNewTheme()">Save Theme &amp; Release</button>
+        <button type="button" class="btn btn-sm btn-success" onclick="promoteToCore()">Promote to Core main.css</button>
+        <button type="button" class="btn btn-sm btn-outline-light" onclick="rollbackRelease()">Rollback to Old</button>
+        <button type="button" class="btn btn-sm btn-outline-light" onclick="downloadPreset()">Export Preset JSON</button>
+        <span id="studio-status" class="small ms-auto">Release: <code>current</code></span>
+      </div>
+      <div id="component-toggles" class="d-flex flex-wrap align-items-center gap-3 mt-2 small"></div>
+    </div>
+  </aside>
+
+  <nav class="navbar bg-body-tertiary border-bottom mb-4" aria-label="Primary">
+    <div class="container">
+      <a class="navbar-brand" href="#">XYZ Labs</a>
+      <ul class="navbar-nav">
+        <li><a class="nav-link" href="#grid">Grid</a></li>
+        <li><a class="nav-link" href="#buttons">Buttons</a></li>
+        <li><a class="nav-link" href="#forms">Forms</a></li>
+        <li><a class="nav-link" href="#cards">Cards</a></li>
+        <li><a class="nav-link" href="#feedback">Feedback</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main id="main-content" class="container pb-5">
+    <section class="mb-5">
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="#">XYZ Labs</a></li>
+          <li class="breadcrumb-item active" aria-current="page">Bootstrap 5.3 Minimal Core</li>
+        </ol>
+      </nav>
+      <h1 class="display-5 fw-semibold">Bootstrap 5.3 Modular Source of Truth</h1>
+      <p class="lead text-body-secondary">Tweak tokens live above, save new themes, or promote your selections into <code>dist/release/current/main.css</code>.</p>
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <span class="badge text-bg-primary">Primary</span>
+        <span class="badge text-bg-secondary">Secondary</span>
+        <span class="badge text-bg-success">Success</span>
+        <span class="badge text-bg-info">Info</span>
+        <span class="badge text-bg-warning">Warning</span>
+        <span class="badge text-bg-danger">Danger</span>
+        <span class="badge rounded-pill text-bg-dark">Pill Badge</span>
+      </div>
+    </section>
+
+    <section id="grid" class="mb-5">
+      <h2 class="h4 border-bottom pb-2 mb-3">12-Column Responsive Grid</h2>
+      <div class="row g-3 mb-3">
+        <div class="col-12 col-md-4"><div class="sg-grid-box">.col-12 .col-md-4</div></div>
+        <div class="col-12 col-md-4"><div class="sg-grid-box">.col-12 .col-md-4</div></div>
+        <div class="col-12 col-md-4"><div class="sg-grid-box">.col-12 .col-md-4</div></div>
+      </div>
+    </section>
+
+    <section id="buttons" class="mb-5">
+      <h2 class="h4 border-bottom pb-2 mb-3">Buttons &amp; Groups</h2>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <button type="button" class="btn btn-primary">Primary</button>
+        <button type="button" class="btn btn-secondary">Secondary</button>
+        <button type="button" class="btn btn-success">Success</button>
+        <button type="button" class="btn btn-danger">Danger</button>
+        <button type="button" class="btn btn-warning">Warning</button>
+        <button type="button" class="btn btn-info">Info</button>
+        <button type="button" class="btn btn-dark">Dark</button>
+        <button type="button" class="btn btn-outline-primary">Outline</button>
+      </div>
+      <div class="btn-group"><button type="button" class="btn btn-outline-primary">Left</button><button type="button" class="btn btn-primary">Center</button><button type="button" class="btn btn-outline-primary">Right</button></div>
+    </section>
+
+    <section id="cards" class="mb-5">
+      <h2 class="h4 border-bottom pb-2 mb-3">Navs, Cards &amp; List Groups</h2>
+      <ul class="nav nav-tabs mb-3">
+        <li class="nav-item"><a class="nav-link active" href="#cards">Overview</a></li>
+        <li class="nav-item"><a class="nav-link" href="#cards">Tokens</a></li>
+        <li class="nav-item"><a class="nav-link disabled" href="#cards">Disabled</a></li>
+      </ul>
+      <div class="row g-4">
+        <div class="col-12 col-md-6">
+          <div class="card shadow-sm">
+            <div class="card-header fw-semibold">Featured Card</div>
+            <div class="card-body">
+              <h3 class="h5 card-title">Minimalist Modular UI</h3>
+              <p class="card-subtitle">Bootstrap 5.3 token-driven surface</p>
+              <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('demo-modal').showModal()">Open Modal</button>
+            </div>
+            <div class="card-footer text-body-secondary small">Served from dist/release/current</div>
+          </div>
+        </div>
+        <div class="col-12 col-md-6">
+          <ul class="list-group">
+            <li class="list-group-item active">Core Theme (Bootstrap 5.3)</li>
+            <li class="list-group-item d-flex justify-content-between align-items-center">emerald-studio <a href="?theme=emerald-studio" class="badge rounded-pill text-bg-primary text-decoration-none">Preview</a></li>
+            <li class="list-group-item d-flex justify-content-between align-items-center">mono-ink <a href="?theme=mono-ink" class="badge rounded-pill text-bg-dark text-decoration-none">Preview</a></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="forms" class="mb-5">
+      <h2 class="h4 border-bottom pb-2 mb-3">Forms &amp; Tables</h2>
+      <form class="row g-3 mb-4" onsubmit="event.preventDefault();">
+        <div class="col-12 col-md-6">
+          <label for="f-name" class="form-label">Client Slug</label>
+          <div class="input-group"><span class="input-group-text">themes/</span><input type="text" class="form-control" id="f-name" placeholder="emerald-studio" /></div>
+        </div>
+        <div class="col-12 col-md-6">
+          <label for="f-select" class="form-label">Preset</label>
+          <select id="f-select" class="form-select"><option>Core Default</option><option>Emerald Studio</option><option>Mono Ink</option></select>
+        </div>
+      </form>
+      <div class="table-responsive">
+        <table class="table table-striped table-hover table-bordered">
+          <thead><tr><th>Theme</th><th>Primary</th><th>Radius</th><th>URL</th></tr></thead>
+          <tbody>
+            <tr><td>core</td><td><code>#0d6efd</code></td><td>0.375rem</td><td><code>index.html</code></td></tr>
+            <tr><td>emerald-studio</td><td><code>#0f766e</code></td><td>0.5rem</td><td><code>?theme=emerald-studio</code></td></tr>
+            <tr><td>mono-ink</td><td><code>#18181b</code></td><td>0.125rem</td><td><code>?theme=mono-ink</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="feedback" class="mb-5">
+      <h2 class="h4 border-bottom pb-2 mb-3">Alerts, Progress, Accordion &amp; Pagination</h2>
+      <div class="alert alert-primary"><strong>Primary Alert:</strong> Generated dynamically from <code>$theme-colors</code>.</div>
+      <div class="alert alert-success"><strong>Success Alert:</strong> Ready for production deployment.</div>
+      <div class="progress mb-3"><div class="progress-bar" style="width: 70%;">70%</div></div>
+      <details class="accordion-item mb-3" open>
+        <summary class="accordion-summary">Accordion Item #1</summary>
+        <div class="accordion-body">Zero-JS native disclosure styled with Bootstrap 5.3 tokens.</div>
+      </details>
+      <ul class="pagination">
+        <li class="page-item active"><a class="page-link" href="#feedback">1</a></li>
+        <li class="page-item"><a class="page-link" href="#feedback">2</a></li>
+        <li class="page-item"><a class="page-link" href="#feedback">3</a></li>
+      </ul>
+    </section>
+  </main>
+
+  <dialog id="demo-modal" class="modal-native">
+    <div class="modal-header"><h3 class="h5 m-0">Native Modal</h3><button type="button" class="btn-close" aria-label="Close" onclick="document.getElementById('demo-modal').close()"></button></div>
+    <div class="modal-body"><p class="mb-0">Styled via Bootstrap 5.3 CSS variables.</p></div>
+    <div class="modal-footer"><button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('demo-modal').close()">Done</button></div>
+  </dialog>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const activeTheme = params.get('theme') || 'core';
+    const picker = document.getElementById('theme-picker');
+    const statusEl = document.getElementById('studio-status');
+
+    function switchTheme(name) {
+      const url = new URL(window.location.href);
+      if (name === 'core') url.searchParams.delete('theme');
+      else url.searchParams.set('theme', name);
+      window.location.href = url.toString();
+    }
+
+    function toggleMode() {
+      const h = document.documentElement;
+      h.setAttribute('data-bs-theme', h.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark');
+    }
+
+    function livePreview() {
+      const rVal = document.getElementById('in-radius').value;
+      const radius = Number(rVal) === 0 ? '0' : rVal + 'rem';
+      document.getElementById('val-radius').textContent = radius;
+      document.documentElement.style.setProperty('--bs-primary', document.getElementById('in-primary').value);
+      document.documentElement.style.setProperty('--bs-secondary', document.getElementById('in-secondary').value);
+      document.documentElement.style.setProperty('--bs-dark', document.getElementById('in-dark').value);
+      document.documentElement.style.setProperty('--bs-border-radius', radius);
+    }
+
+    function getPayload() {
+      const rVal = document.getElementById('in-radius').value;
+      const checks = Array.from(document.querySelectorAll('#component-toggles input:checked'));
+      return {
+        name: document.getElementById('in-name').value.trim() || activeTheme,
+        primary: document.getElementById('in-primary').value,
+        secondary: document.getElementById('in-secondary').value,
+        dark: document.getElementById('in-dark').value,
+        radius: Number(rVal) === 0 ? '0' : rVal + 'rem',
+        components: checks.length ? checks.map((c) => c.value) : ['buttons','forms','tables','nav','cards','feedback','overlays']
+      };
+    }
+
+    async function loadStudio() {
+      const bust = '?v=' + Date.now();
+      document.getElementById('theme-stylesheet').href =
+        activeTheme === 'core' ? 'dist/release/current/main.css' + bust : 'dist/release/current/themes/' + activeTheme + '.css' + bust;
+      try {
+        const res = await fetch('/api/state');
+        if (!res.ok) return;
+        const data = await res.json();
+        picker.innerHTML = '<option value="core">Core (main.css)</option>';
+        for (const t of data.themes) {
+          const opt = document.createElement('option');
+          opt.value = t; opt.textContent = t;
+          picker.appendChild(opt);
+        }
+        picker.value = activeTheme;
+        const p = data.presets[activeTheme] || data.presets.core;
+        if (p) {
+          document.getElementById('in-primary').value = p.primary || '#0d6efd';
+          document.getElementById('in-secondary').value = p.secondary || '#6c757d';
+          document.getElementById('in-dark').value = p.dark || '#212529';
+          document.getElementById('in-radius').value = parseFloat(p.radius || '0.375') || 0;
+          document.getElementById('val-radius').textContent = p.radius || '0.375rem';
+        }
+        const wrap = document.getElementById('component-toggles');
+        wrap.innerHTML = '<span>Core Components:</span>';
+        for (const c of data.allComponents) {
+          const chk = data.activeComponents.includes(c) ? 'checked' : '';
+          wrap.innerHTML += '<label class="d-inline-flex align-items-center gap-1"><input type="checkbox" value="' + c + '" ' + chk + ' /> ' + c + '</label>';
+        }
+        statusEl.innerHTML = 'Current: <code>' + (data.currentRelease || '-') + '</code> | Old: <code>' + (data.oldRelease || '-') + '</code>';
+      } catch {
+        statusEl.innerHTML = 'Static mode (run <code>./xyz-scss-gen.sh serve</code>)';
+      }
+    }
+
+    async function saveNewTheme() {
+      const payload = getPayload();
+      if (!payload.name || payload.name === 'core') { alert('Enter a new theme slug (e.g. ocean-minimal).'); return; }
+      const res = await fetch('/api/themes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const out = await res.json();
+      if (!res.ok) { alert(out.error || 'Failed'); return; }
+      switchTheme(payload.name);
+    }
+
+    async function promoteToCore() {
+      const res = await fetch('/api/promote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(getPayload()) });
+      const out = await res.json();
+      if (!res.ok) { alert(out.error || 'Failed'); return; }
+      switchTheme('core');
+    }
+
+    async function rollbackRelease() {
+      const res = await fetch('/api/rollback', { method: 'POST' });
+      const out = await res.json();
+      if (!res.ok) { alert(out.error || 'No old release available.'); return; }
+      window.location.reload();
+    }
+
+    function downloadPreset() {
+      const p = getPayload();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(p, null, 2)], { type: 'application/json' }));
+      a.download = (p.name || 'custom-theme') + '.json';
+      a.click();
+    }
+
+    loadStudio();
+  </script>
+</body>
+</html>

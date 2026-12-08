@@ -1,0 +1,88 @@
+@use 'sass:map';
+@use '../01-settings' as s;
+@use '../02-tools' as t;
+
+:root,
+[data-bs-theme='light'] {
+  color-scheme: light;
+
+  @each $name, $val in s.$theme-colors {
+    --bs-#{$name}: #{$val};
+    --bs-#{$name}-rgb: #{t.rgb-channels($val)};
+    --bs-#{$name}-text-emphasis: #{t.shade($val, 60%)};
+    --bs-#{$name}-bg-subtle: #{t.tint($val, 80%)};
+    --bs-#{$name}-border-subtle: #{t.tint($val, 60%)};
+  }
+
+  @each $step, $val in s.$grays { --bs-gray-#{$step}: #{$val}; }
+
+  --bs-white: #{map.get(s.$base-colors, 'white')};
+  --bs-black: #{map.get(s.$base-colors, 'black')};
+  --bs-font-sans-serif: #{map.get(s.$font-families, 'sans')};
+  --bs-font-monospace: #{map.get(s.$font-families, 'mono')};
+  --bs-body-font-family: var(--bs-font-sans-serif);
+  --bs-body-font-size: 1rem;
+  --bs-body-font-weight: 400;
+  --bs-body-line-height: 1.5;
+  --bs-body-color: #{t.gray('900')};
+  --bs-body-color-rgb: #{t.rgb-channels(t.gray('900'))};
+  --bs-body-bg: #ffffff;
+  --bs-body-bg-rgb: 255, 255, 255;
+  --bs-emphasis-color: #000000;
+  --bs-emphasis-color-rgb: 0, 0, 0;
+  --bs-secondary-color: rgba(33, 37, 41, 0.75);
+  --bs-secondary-bg: #{t.gray('200')};
+  --bs-tertiary-bg: #{t.gray('100')};
+  --bs-heading-color: inherit;
+  --bs-link-color: #{t.theme-color('primary')};
+  --bs-link-color-rgb: #{t.rgb-channels(t.theme-color('primary'))};
+  --bs-link-hover-color: #{t.shade(t.theme-color('primary'), 20%)};
+  --bs-link-hover-color-rgb: #{t.rgb-channels(t.shade(t.theme-color('primary'), 20%))};
+  --bs-code-color: #{map.get(s.$base-colors, 'code')};
+  --bs-highlight-color: #{t.gray('900')};
+  --bs-highlight-bg: #{map.get(s.$base-colors, 'highlight-bg')};
+  --bs-border-width: #{t.layout('border-width')};
+  --bs-border-style: solid;
+  --bs-border-color: #{t.gray('300')};
+  --bs-border-color-translucent: rgba(0, 0, 0, 0.175);
+  --bs-border-radius: #{t.layout('border-radius')};
+  --bs-border-radius-sm: #{t.layout('border-radius-sm')};
+  --bs-border-radius-lg: #{t.layout('border-radius-lg')};
+  --bs-border-radius-pill: #{t.layout('border-radius-pill')};
+  --bs-box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+  --bs-box-shadow-sm: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+  --bs-box-shadow-lg: 0 1rem 3rem rgba(0, 0, 0, 0.175);
+  --bs-focus-ring-width: #{t.layout('focus-ring-width')};
+  --bs-focus-ring-color: rgba(var(--bs-primary-rgb), 0.25);
+  --bs-form-valid-color: #{t.theme-color('success')};
+  --bs-form-valid-border-color: #{t.theme-color('success')};
+  --bs-form-invalid-color: #{t.theme-color('danger')};
+  --bs-form-invalid-border-color: #{t.theme-color('danger')};
+}
+
+[data-bs-theme='dark'] {
+  color-scheme: dark;
+
+  @each $name, $val in s.$theme-colors {
+    --bs-#{$name}-text-emphasis: #{t.tint($val, 40%)};
+    --bs-#{$name}-bg-subtle: #{t.shade($val, 80%)};
+    --bs-#{$name}-border-subtle: #{t.shade($val, 40%)};
+  }
+
+  --bs-body-color: #{t.gray('300')};
+  --bs-body-color-rgb: #{t.rgb-channels(t.gray('300'))};
+  --bs-body-bg: #{t.gray('900')};
+  --bs-body-bg-rgb: #{t.rgb-channels(t.gray('900'))};
+  --bs-emphasis-color: #ffffff;
+  --bs-emphasis-color-rgb: 255, 255, 255;
+  --bs-secondary-color: rgba(222, 226, 230, 0.75);
+  --bs-secondary-bg: #{t.gray('800')};
+  --bs-tertiary-bg: #2b3035;
+  --bs-link-color: #{t.tint(t.theme-color('primary'), 40%)};
+  --bs-link-color-rgb: #{t.rgb-channels(t.tint(t.theme-color('primary'), 40%))};
+  --bs-link-hover-color: #{t.tint(t.theme-color('primary'), 55%)};
+  --bs-link-hover-color-rgb: #{t.rgb-channels(t.tint(t.theme-color('primary'), 55%))};
+  --bs-code-color: #{map.get(s.$base-colors, 'code-dark')};
+  --bs-border-color: #{t.gray('700')};
+  --bs-border-color-translucent: rgba(255, 255, 255, 0.15);
+}
