@@ -1,1 +1,1 @@
-{"name":"mono-ink","primary":"#18181b","secondary":"#52525b","dark":"#09090b","radius":"0.125rem","components":["buttons","forms","tables","nav","cards","feedback","overlays"]}
+{"name":"mono-ink","primary":"#18181b","secondary":"#52525b","dark":"#09090b","radius":"0.125rem","font":"mono","density":"compact","components":["buttons","forms","tables","nav","cards","feedback","overlays"]}
