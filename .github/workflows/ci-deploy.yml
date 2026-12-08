@@ -1,0 +1,55 @@
+name: Verify & Deploy Theme Studio
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Run XYZ Labs Verification Gates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run SOURCE_OF_TRUTH verification suite
+        run: |
+          chmod +x ./bin/xyz-scss ./xyz-scss-gen.sh ./tests/verify-repo.sh
+          ./tests/verify-repo.sh
+
+  deploy:
+    name: Build & Deploy to GitHub Pages
+    needs: verify
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build static Theme Studio
+        run: |
+          chmod +x ./bin/xyz-scss
+          ./bin/xyz-scss build-site ./site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./site
+      - id: deployment
+        uses: actions/deploy-pages@v4

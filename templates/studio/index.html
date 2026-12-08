@@ -38,11 +38,13 @@
       </div>
       <div class="d-flex flex-wrap align-items-center gap-2">
         <input id="in-name" type="text" class="form-control form-control-sm" style="width:12rem;" placeholder="new-theme-name" />
-        <button type="button" class="btn btn-sm btn-primary" onclick="saveNewTheme()">Save Theme &amp; Release</button>
-        <button type="button" class="btn btn-sm btn-success" onclick="promoteToCore()">Promote to Core main.css</button>
-        <button type="button" class="btn btn-sm btn-outline-light" onclick="rollbackRelease()">Rollback to Old</button>
+        <button type="button" class="btn btn-sm btn-primary studio-server-only" onclick="saveNewTheme()">Save Theme &amp; Release</button>
+        <button type="button" class="btn btn-sm btn-success studio-server-only" onclick="promoteToCore()">Promote to Core main.css</button>
+        <button type="button" class="btn btn-sm btn-outline-light studio-server-only" onclick="rollbackRelease()">Rollback to Old</button>
         <button type="button" class="btn btn-sm btn-outline-light" onclick="downloadPreset()">Export Preset JSON</button>
-        <button type="button" class="btn btn-sm btn-warning" onclick="exportStarterKit()">Export Starter Kit</button>
+        <button type="button" class="btn btn-sm btn-warning studio-server-only" onclick="exportStarterKit()">Export Kit (.tar.gz)</button>
+        <button type="button" class="btn btn-sm btn-info" onclick="downloadCompiledCss()">Download Theme CSS</button>
+        <button type="button" class="btn btn-sm btn-outline-light" onclick="downloadStarterHtml()">Download Starter HTML</button>
         <span id="studio-status" class="small ms-auto">Release: <code>current</code></span>
       </div>
       <div id="component-toggles" class="d-flex flex-wrap align-items-center gap-3 mt-2 small"></div>
@@ -263,9 +265,14 @@
       document.getElementById('theme-stylesheet').href =
         activeTheme === 'core' ? 'dist/release/current/main.css' + bust : 'dist/release/current/themes/' + activeTheme + '.css' + bust;
       try {
-        const res = await fetch('/api/state');
+        let isStatic = false;
+        let res = await fetch('/api/state').catch(() => null);
+        if (!res || !res.ok) { isStatic = true; res = await fetch('./state.json'); }
         if (!res.ok) return;
         const data = await res.json();
+        if (isStatic || data.mode === 'static') {
+          document.querySelectorAll('.studio-server-only').forEach((el) => { el.style.display = 'none'; });
+        }
         picker.innerHTML = '<option value="core">Core (main.css)</option>';
         for (const t of data.themes) {
           const opt = document.createElement('option');
@@ -290,7 +297,7 @@
           const chk = data.activeComponents.includes(c) ? 'checked' : '';
           wrap.innerHTML += '<label class="d-inline-flex align-items-center gap-1"><input type="checkbox" value="' + c + '" ' + chk + ' /> ' + c + '</label>';
         }
-        statusEl.innerHTML = 'Current: <code>' + (data.currentRelease || '-') + '</code> | Old: <code>' + (data.oldRelease || '-') + '</code>';
+        statusEl.innerHTML = isStatic ? 'Web Studio (Static) — Download CSS/HTML/JSON directly' : 'Current: <code>' + (data.currentRelease || '-') + '</code> | Old: <code>' + (data.oldRelease || '-') + '</code>';
       } catch {
         statusEl.innerHTML = 'Static mode (run <code>./xyz-scss-gen.sh serve</code>)';
       }
@@ -345,5 +352,6 @@
 
     loadStudio();
   </script>
+  <script src="static-export.js"></script>
 </body>
 </html>

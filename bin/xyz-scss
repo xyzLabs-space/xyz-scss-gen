@@ -14,6 +14,7 @@ source "${ROOT_DIR}/lib/manifest.sh"
 source "${ROOT_DIR}/lib/tokens.sh"
 source "${ROOT_DIR}/lib/build.sh"
 source "${ROOT_DIR}/lib/export.sh"
+source "${ROOT_DIR}/lib/static.sh"
 
 # ==============================================================================
 # COMMAND: init [dir]
@@ -30,6 +31,7 @@ cmd_init() {
   cp -R "${ROOT_DIR}/templates/scss/." "${dir}/scss/"
   cp -R "${ROOT_DIR}/templates/presets/." "${dir}/presets/"
   cp "${ROOT_DIR}/templates/studio/index.html" "${dir}/index.html"
+  cp "${ROOT_DIR}/templates/studio/static-export.js" "${dir}/static-export.js"
   cp "${ROOT_DIR}/templates/studio/studio-server.mjs" "${dir}/scripts/studio-server.mjs"
   cp "${ROOT_DIR}/templates/config/.stylelintrc.json" "${dir}/.stylelintrc.json"
   cp "${ROOT_DIR}/tests/test-framework.mjs" "${dir}/scripts/test-framework.mjs"
@@ -161,6 +163,7 @@ case "$COMMAND" in
   apply-preset)  cmd_apply_preset "${ARGS[0]:-}" "${ARGS[1]:-./xyz-bootstrap}" "$PROMOTE" ;;
   promote)       cmd_promote "${ARGS[0]:-}" "${ARGS[1]:-./xyz-bootstrap}" ;;
   export-kit)    cmd_export_kit "${ARGS[0]:-core}" "${ARGS[1]:-./xyz-bootstrap}" "${ARGS[2]:-}" ;;
+  build-site)    cmd_build_site "${ARGS[0]:-./site}" "${ARGS[1]:-}" ;;
   test)          cmd_test "${ARGS[0]:-./xyz-bootstrap}" ;;
   *)
     echo "Usage:"
@@ -173,6 +176,7 @@ case "$COMMAND" in
     echo "  $0 build [dir]"
     echo "  $0 rollback [dir]"
     echo "  $0 export-kit <theme> [workspace_dir] [dest_dir]"
+    echo "  $0 build-site [out_dir] [workspace_dir]"
     echo "  $0 test [dir]"
     exit 1
     ;;

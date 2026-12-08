@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "chmod +x ./bin/xyz-scss && ./bin/xyz-scss build-site ./site",
+  "outputDirectory": "site",
+  "cleanUrls": true
+}
