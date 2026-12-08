@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{THEME_NAME}} — XYZ Labs Starter Kit</title>
+  <link rel="stylesheet" href="assets/main.css" />
+</head>
+<body>
+  <a href="#main-content" class="u-skip-link">Skip to main content</a>
+
+  <nav class="navbar bg-body-tertiary border-bottom mb-4" aria-label="Primary">
+    <div class="container">
+      <a class="navbar-brand" href="#">{{THEME_NAME}}</a>
+      <div class="d-flex align-items-center gap-2">
+        <a class="nav-link" href="#features">Features</a>
+        <a class="nav-link" href="#contact">Contact</a>
+        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleMode()">Light / Dark</button>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main-content" class="container pb-5">
+    <section class="mb-5">
+      <span class="badge rounded-pill text-bg-primary mb-2">XYZ Labs Bootstrap 5.3</span>
+      <h1 class="display-5 fw-semibold">Ready to Ship in Seconds</h1>
+      <p class="lead text-body-secondary">
+        This starter kit runs on a single minified stylesheet (<code>assets/main.css</code>) generated from the
+        <code>{{THEME_NAME}}</code> profile. No build tools or external CDNs required.
+      </p>
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <a href="#features" class="btn btn-primary">Explore Components</a>
+        <a href="#contact" class="btn btn-outline-secondary">Get in Touch</a>
+      </div>
+    </section>
+
+    <section id="features" class="mb-5">
+      <h2 class="h4 border-bottom pb-2 mb-3">Starter Grid &amp; Cards</h2>
+      <div class="row g-4">
+        <div class="col-12 col-md-4">
+          <div class="card shadow-sm">
+            <div class="card-body">
+              <h3 class="h5 card-title">Single CSS Bundle</h3>
+              <p class="text-body-secondary mb-0">Compiled from modular ITCSS partials with only the components you enabled.</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-md-4">
+          <div class="card shadow-sm">
+            <div class="card-body">
+              <h3 class="h5 card-title">Built-In Dark Mode</h3>
+              <p class="text-body-secondary mb-0">Uses native <code>[data-bs-theme]</code> CSS custom properties out of the box.</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-md-4">
+          <div class="card shadow-sm">
+            <div class="card-body">
+              <h3 class="h5 card-title">Portable Profile</h3>
+              <p class="text-body-secondary mb-0">Includes <code>theme.preset.json</code> so you can re-import and tweak tokens anytime.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="mb-5">
+      <h2 class="h4 border-bottom pb-2 mb-3">Quick Form</h2>
+      <form class="row g-3" onsubmit="event.preventDefault(); alert('Form submitted!');">
+        <div class="col-12 col-md-6">
+          <label for="c-email" class="form-label">Email</label>
+          <input id="c-email" type="email" class="form-control" placeholder="you@xyzlabs.space" required />
+        </div>
+        <div class="col-12 col-md-6">
+          <label for="c-topic" class="form-label">Project Type</label>
+          <select id="c-topic" class="form-select">
+            <option>Landing Page</option>
+            <option>Web App Prototype</option>
+            <option>Design System</option>
+          </select>
+        </div>
+        <div class="col-12">
+          <button type="submit" class="btn btn-primary">Send Message</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    function toggleMode() {
+      const h = document.documentElement;
+      h.setAttribute('data-bs-theme', h.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark');
+    }
+  </script>
+</body>
+</html>

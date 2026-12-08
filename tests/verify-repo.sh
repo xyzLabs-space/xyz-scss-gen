@@ -28,6 +28,9 @@ fi
 
 bash "${ROOT_DIR}/bin/xyz-scss" init "$TMP_DIR" >/dev/null
 bash "${ROOT_DIR}/xyz-scss-gen.sh" test "$TMP_DIR"
+bash "${ROOT_DIR}/bin/xyz-scss" export-kit emerald-studio "$TMP_DIR" "${TMP_DIR}/kit-out"
+test -f "${TMP_DIR}/kit-out/index.html" && test -f "${TMP_DIR}/kit-out/assets/main.css" && test -f "${TMP_DIR}/kit-out/theme.preset.json"
+echo "✅ export-kit verified (index.html + assets/main.css + theme.preset.json)."
 
 echo "🔍 4/4 Linting source templates/scss/ directly..."
 (cd "$TMP_DIR" && npx stylelint "${ROOT_DIR}/templates/scss/**/*.scss" --config "${ROOT_DIR}/templates/config/.stylelintrc.json")

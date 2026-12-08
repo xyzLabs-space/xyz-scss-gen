@@ -31,6 +31,7 @@
         <button type="button" class="btn btn-sm btn-success" onclick="promoteToCore()">Promote to Core main.css</button>
         <button type="button" class="btn btn-sm btn-outline-light" onclick="rollbackRelease()">Rollback to Old</button>
         <button type="button" class="btn btn-sm btn-outline-light" onclick="downloadPreset()">Export Preset JSON</button>
+        <button type="button" class="btn btn-sm btn-warning" onclick="exportStarterKit()">Export Starter Kit</button>
         <span id="studio-status" class="small ms-auto">Release: <code>current</code></span>
       </div>
       <div id="component-toggles" class="d-flex flex-wrap align-items-center gap-3 mt-2 small"></div>
@@ -276,6 +277,22 @@
       a.href = URL.createObjectURL(new Blob([JSON.stringify(p, null, 2)], { type: 'application/json' }));
       a.download = (p.name || 'custom-theme') + '.json';
       a.click();
+    }
+
+    async function exportStarterKit() {
+      statusEl.textContent = 'Packaging ' + activeTheme + ' starter kit...';
+      const res = await fetch('/api/export-kit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ theme: activeTheme })
+      });
+      if (!res.ok) { const out = await res.json(); alert(out.error || 'Export failed'); return; }
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = activeTheme + '-starter-kit.tar.gz';
+      a.click();
+      loadStudio();
     }
 
     loadStudio();

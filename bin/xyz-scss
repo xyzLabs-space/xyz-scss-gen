@@ -13,6 +13,7 @@ source "${ROOT_DIR}/lib/fs.sh"
 source "${ROOT_DIR}/lib/manifest.sh"
 source "${ROOT_DIR}/lib/tokens.sh"
 source "${ROOT_DIR}/lib/build.sh"
+source "${ROOT_DIR}/lib/export.sh"
 
 # ==============================================================================
 # COMMAND: init [dir]
@@ -153,6 +154,7 @@ case "$COMMAND" in
   add-component) cmd_add_component "${ARGS[0]:-}" "${ARGS[1]:-./xyz-bootstrap}" ;;
   apply-preset)  cmd_apply_preset "${ARGS[0]:-}" "${ARGS[1]:-./xyz-bootstrap}" "$PROMOTE" ;;
   promote)       cmd_promote "${ARGS[0]:-}" "${ARGS[1]:-./xyz-bootstrap}" ;;
+  export-kit)    cmd_export_kit "${ARGS[0]:-core}" "${ARGS[1]:-./xyz-bootstrap}" "${ARGS[2]:-}" ;;
   test)          cmd_test "${ARGS[0]:-./xyz-bootstrap}" ;;
   *)
     echo "Usage:"
@@ -164,6 +166,7 @@ case "$COMMAND" in
     echo "  $0 promote <theme_name> [dir]"
     echo "  $0 build [dir]"
     echo "  $0 rollback [dir]"
+    echo "  $0 export-kit <theme> [workspace_dir] [dest_dir]"
     echo "  $0 test [dir]"
     exit 1
     ;;
