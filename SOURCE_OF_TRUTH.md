@@ -1,4 +1,4 @@
-# CORE SOURCE OF TRUTH — `xyz-scss-gen` (XYZ Labs Standard)
+# CORE SOURCE OF TRUTH — xyz-scss-gen (XYZ Labs Standard)
 
 > **Purpose:** This document is the authoritative architectural contract for `xyz-scss-gen`. Every claim, boundary, state owner, and supporting library listed here is directly traceable to source code in this repository and verifiable via automated gates.
 
@@ -8,12 +8,13 @@
 
 `xyz-scss-gen` is a modular, Bootstrap 5.3-based SCSS framework generator, interactive Theme Studio, and standalone starter-kit packager.
 
-**Core Invariant:** Every compiled stylesheet (`main.css`, `themes/<name>.css`) and exported starter kit is a **pure, deterministic projection** of three tracked sources of truth:
+**Core Invariant:** Every compiled stylesheet (`main.css`, `themes/<name>.css`), exported starter kit, and static studio build is a **pure, deterministic projection** of three tracked sources of truth:
+
 1. `templates/scss/` (ITCSS / 7-1 Sass partials)
 2. `templates/presets/*.json` & workspace `presets/*.json` (Theme Profile schemas)
 3. Workspace manifests (`components.manifest`, `themes.manifest`)
 
-No compiled CSS, release directory, or workspace dependency is ever treated as source of truth.
+No compiled CSS, release directory, static site output, or workspace dependency is ever treated as source of truth.
 
 ---
 
@@ -31,7 +32,7 @@ Only **one owner** may mutate or define each piece of state. Derived outputs are
 | **CLI Command Dispatch** | `bin/xyz-scss` (`xyz-scss-gen.sh` is a thin pass-through wrapper) | None |
 | **Core Engine Modules** | `lib/fs.sh`, `lib/manifest.sh`, `lib/tokens.sh`, `lib/build.sh`, `lib/export.sh`, `lib/presets.mjs` | None |
 | **Interactive Studio UI & API** | `templates/studio/index.html`, `templates/studio/studio-server.mjs` | `xyz-bootstrap/index.html`, `xyz-bootstrap/scripts/studio-server.mjs` |
-| **Starter Kit & Dogfood Examples** | `templates/kit/index.html`, `examples/xyz-agency/index.html` | `dist/exports/*`, `examples/*/assets/*.css`, `*.tar.gz` |
+| **Starter Kit & Dogfood Examples** | `templates/kit/index.html`, `examples/xyz-agency/index.html` | `dist/exports/*`, `site/`, `examples/*/assets/*.css`, `*.tar.gz` |
 | **Active Production Release** | Symlink `dist/release/current` (with `dist/release/old` rollback pointer) | `dist/release/builds/<timestamp>-<sha256>/` |
 
 ---
@@ -90,8 +91,6 @@ No change to `bin/`, `lib/`, `templates/`, or `tests/` is considered valid unles
 
 ### Single Verification Command
 
-```bash
-./tests/verify-repo.sh
-```
+    ./tests/verify-repo.sh
 
 If this command exits `0` with `🎉 v2.0 REPOSITORY VERIFICATION PASSED!`, the entire source of truth and its supporting libraries are verified end-to-end.

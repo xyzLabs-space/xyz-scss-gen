@@ -1,9 +1,10 @@
 # Dependencies
 node_modules/
 
-# Generated local workspace & compiled releases
+# Generated local workspace, compiled releases & static site builds
 xyz-bootstrap/
 dist/
+site/
 
 # Compiled CSS / source maps in example pages (regenerate from templates/scss)
 examples/*/assets/*.css
