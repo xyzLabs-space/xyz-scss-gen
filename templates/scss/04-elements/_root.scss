@@ -19,8 +19,9 @@
   --bs-white: #{map.get(s.$base-colors, 'white')};
   --bs-black: #{map.get(s.$base-colors, 'black')};
   --bs-font-sans-serif: #{map.get(s.$font-families, 'sans')};
+  --bs-font-serif: #{map.get(s.$font-families, 'serif')};
   --bs-font-monospace: #{map.get(s.$font-families, 'mono')};
-  --bs-body-font-family: var(--bs-font-sans-serif);
+  --bs-body-font-family: #{s.$body-font-family};
   --bs-body-font-size: 1rem;
   --bs-body-font-weight: 400;
   --bs-body-line-height: 1.5;

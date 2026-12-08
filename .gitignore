@@ -1,5 +1,20 @@
+# Dependencies
 node_modules/
+
+# Generated local workspace, compiled releases & static site builds
 xyz-bootstrap/
 dist/
+site/
+
+# Compiled CSS / source maps in example pages (regenerate from templates/scss)
+examples/*/assets/*.css
+examples/*/assets/*.css.map
+
+# Packaged starter kits & archives
+*.tar.gz
+*.zip
+
+# Atomic write temp files, logs, and OS metadata
 *.tmp.*
+*.log
 .DS_Store

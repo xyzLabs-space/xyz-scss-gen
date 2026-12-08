@@ -54,6 +54,20 @@ http.createServer(async (req, res) => {
       execFileSync('bash', [genScript, 'apply-preset', pFile, rootDir, '--promote'], { stdio: 'pipe' });
       return sendJson(res, 200, { ok: true, state: getState() });
     }
+    if (req.method === 'POST' && url.pathname === '/api/export-kit') {
+      const body = await readBody(req);
+      const theme = String(body.theme || 'core').trim();
+      const exportsDir = path.join(rootDir, 'dist', 'exports');
+      const kitName = theme + '-starter-kit';
+      const outDir = path.join(exportsDir, kitName);
+      execFileSync('bash', [genScript, 'export-kit', theme, rootDir, outDir], { stdio: 'pipe' });
+      const tarBuf = execFileSync('tar', ['-czf', '-', '-C', exportsDir, kitName]);
+      res.writeHead(200, {
+        'Content-Type': 'application/gzip',
+        'Content-Disposition': 'attachment; filename="' + kitName + '.tar.gz"',
+      });
+      return res.end(tarBuf);
+    }
     if (req.method === 'POST' && url.pathname === '/api/rollback') {
       execFileSync('bash', [genScript, 'rollback', rootDir], { stdio: 'pipe' });
       return sendJson(res, 200, { ok: true, state: getState() });

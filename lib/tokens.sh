@@ -8,6 +8,8 @@ write_core_tokens() {
   local dark="${4:-#212529}"
   local radius
   radius="$(normalize_radius "${5:-0.375rem}")"
+  local font="${6:-sans}"
+  local density="${7:-default}"
 
   primary="${primary,,}"
   secondary="${secondary,,}"
@@ -59,6 +61,28 @@ write_core_tokens() {
 SCSS
 )"
 
+  write_file "${dir}/scss/01-settings/_typography.scss" "$(cat << SCSS
+@use 'sass:map';
+
+/// Clean system font stacks matching Bootstrap 5.3 + Editorial Serif.
+\$font-families: (
+  'sans': (system-ui, -apple-system, 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', sans-serif),
+  'serif': ('Georgia', 'Cambria', 'Times New Roman', 'Times', serif),
+  'mono': ('SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'Courier New', monospace),
+) !default;
+
+/// Active body font preset ('sans', 'serif', or 'mono').
+\$font-preset: '${font}' !default;
+
+/// Resolved body font stack.
+\$body-font-family: map.get(\$font-families, \$font-preset) !default;
+
+/// Heading & display scales.
+\$heading-sizes: ('1': 2.5rem, '2': 2rem, '3': 1.75rem, '4': 1.5rem, '5': 1.25rem, '6': 1rem) !default;
+\$display-sizes: ('1': 5rem, '2': 4.5rem, '3': 4rem, '4': 3.5rem, '5': 3rem, '6': 2.5rem) !default;
+SCSS
+)"
+
   write_file "${dir}/scss/01-settings/_layout.scss" "$(cat << SCSS
 @use 'sass:map';
 
@@ -68,12 +92,24 @@ SCSS
 /// Container max-widths per breakpoint.
 \$container-max-widths: ('sm': 540px, 'md': 720px, 'lg': 960px, 'xl': 1140px, 'xxl': 1320px) !default;
 
-/// Bootstrap spacing scale (0-5).
-\$spacers: ('0': 0, '1': 0.25rem, '2': 0.5rem, '3': 1rem, '4': 1.5rem, '5': 3rem) !default;
+/// Spacing density multipliers ('compact', 'default', 'relaxed').
+\$_density-scales: ('compact': 0.75, 'default': 1, 'relaxed': 1.25);
+\$density: '${density}' !default;
+\$_scale: map.get(\$_density-scales, \$density);
+
+/// Bootstrap spacing scale (0-5) scaled proportionally by \$density.
+\$spacers: (
+  '0': 0,
+  '1': 0.25rem * \$_scale,
+  '2': 0.5rem * \$_scale,
+  '3': 1rem * \$_scale,
+  '4': 1.5rem * \$_scale,
+  '5': 3rem * \$_scale,
+) !default;
 
 /// Default layout and radius tokens.
 \$_default-layout: (
-  'gutter-x': 1.5rem,
+  'gutter-x': 1.5rem * \$_scale,
   'border-width': 1px,
   'border-radius': ${radius},
   'border-radius-sm': 0.25rem,
@@ -100,6 +136,8 @@ write_theme_scss() {
   local dark="${5,,}"
   local radius
   radius="$(normalize_radius "$6")"
+  local font="${7:-sans}"
+  local density="${8:-default}"
 
   write_file "${dir}/scss/themes/${name}.scss" "$(cat << SCSS
 // Theme Override: ${name}
@@ -111,7 +149,9 @@ write_theme_scss() {
   ),
   \$layout-overrides: (
     'border-radius': ${radius},
-  )
+  ),
+  \$font-preset: '${font}',
+  \$density: '${density}'
 );
 @use '../main';
 SCSS

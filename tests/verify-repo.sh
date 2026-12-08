@@ -13,6 +13,8 @@ echo "✅ Bash syntax clean."
 
 echo "🔍 2/4 Checking Node ESM syntax (lib/, templates/studio/, tests/)..."
 node --check "${ROOT_DIR}/lib/presets.mjs"
+node --check "${ROOT_DIR}/lib/static-state.mjs"
+node --check "${ROOT_DIR}/templates/studio/static-export.js"
 node --check "${ROOT_DIR}/templates/studio/studio-server.mjs"
 node --check "${ROOT_DIR}/tests/test-framework.mjs"
 echo "✅ Node syntax clean."
@@ -28,6 +30,12 @@ fi
 
 bash "${ROOT_DIR}/bin/xyz-scss" init "$TMP_DIR" >/dev/null
 bash "${ROOT_DIR}/xyz-scss-gen.sh" test "$TMP_DIR"
+bash "${ROOT_DIR}/bin/xyz-scss" export-kit emerald-studio "$TMP_DIR" "${TMP_DIR}/kit-out"
+test -f "${TMP_DIR}/kit-out/index.html" && test -f "${TMP_DIR}/kit-out/assets/main.css" && test -f "${TMP_DIR}/kit-out/theme.preset.json"
+echo "✅ export-kit verified (index.html + assets/main.css + theme.preset.json)."
+bash "${ROOT_DIR}/bin/xyz-scss" build-site "${TMP_DIR}/site-out" "$TMP_DIR"
+test -f "${TMP_DIR}/site-out/index.html" && test -f "${TMP_DIR}/site-out/state.json" && test -f "${TMP_DIR}/site-out/static-export.js" && test -f "${TMP_DIR}/site-out/dist/release/current/main.css"
+echo "✅ build-site verified (static index.html + state.json + static-export.js + CSS)."
 
 echo "🔍 4/4 Linting source templates/scss/ directly..."
 (cd "$TMP_DIR" && npx stylelint "${ROOT_DIR}/templates/scss/**/*.scss" --config "${ROOT_DIR}/templates/config/.stylelintrc.json")

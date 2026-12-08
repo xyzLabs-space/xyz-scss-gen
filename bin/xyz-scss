@@ -13,6 +13,8 @@ source "${ROOT_DIR}/lib/fs.sh"
 source "${ROOT_DIR}/lib/manifest.sh"
 source "${ROOT_DIR}/lib/tokens.sh"
 source "${ROOT_DIR}/lib/build.sh"
+source "${ROOT_DIR}/lib/export.sh"
+source "${ROOT_DIR}/lib/static.sh"
 
 # ==============================================================================
 # COMMAND: init [dir]
@@ -29,6 +31,7 @@ cmd_init() {
   cp -R "${ROOT_DIR}/templates/scss/." "${dir}/scss/"
   cp -R "${ROOT_DIR}/templates/presets/." "${dir}/presets/"
   cp "${ROOT_DIR}/templates/studio/index.html" "${dir}/index.html"
+  cp "${ROOT_DIR}/templates/studio/static-export.js" "${dir}/static-export.js"
   cp "${ROOT_DIR}/templates/studio/studio-server.mjs" "${dir}/scripts/studio-server.mjs"
   cp "${ROOT_DIR}/templates/config/.stylelintrc.json" "${dir}/.stylelintrc.json"
   cp "${ROOT_DIR}/tests/test-framework.mjs" "${dir}/scripts/test-framework.mjs"
@@ -58,13 +61,15 @@ cmd_add_theme() {
   local primary="${3:-#0d6efd}" secondary="${4:-#6c757d}" dark="${5:-#212529}"
   local radius
   radius="$(normalize_radius "${6:-0.375rem}")"
+  local font="${7:-sans}"
+  local density="${8:-default}"
 
   validate_slug "theme name" "$name"
   [[ "$name" != "core" && "$name" != "main" ]] || { echo "❌ Reserved theme name: ${name}" >&2; exit 1; }
 
-  write_theme_scss "$dir" "$name" "$primary" "$secondary" "$dark" "$radius"
+  write_theme_scss "$dir" "$name" "$primary" "$secondary" "$dark" "$radius" "$font" "$density"
   ensure_manifest_entry "${dir}/themes.manifest" "$name"
-  write_file "${dir}/presets/${name}.json" "{\"name\":\"${name}\",\"primary\":\"${primary,,}\",\"secondary\":\"${secondary,,}\",\"dark\":\"${dark,,}\",\"radius\":\"${radius}\"}"
+  write_file "${dir}/presets/${name}.json" "{\"name\":\"${name}\",\"primary\":\"${primary,,}\",\"secondary\":\"${secondary,,}\",\"dark\":\"${dark,,}\",\"radius\":\"${radius}\",\"font\":\"${font}\",\"density\":\"${density}\"}"
 
   cmd_build "$dir"
   echo "✅ Theme '${name}' published to dist/release/current/themes/${name}.css"
@@ -80,17 +85,17 @@ cmd_apply_preset() {
   local vals
   vals="$(node "${ROOT_DIR}/lib/presets.mjs" "$preset_file" "$dir")"
 
-  local p_name p_primary p_secondary p_dark p_radius
-  IFS='|' read -r p_name p_primary p_secondary p_dark p_radius <<< "$vals"
+  local p_name p_primary p_secondary p_dark p_radius p_font p_density
+  IFS='|' read -r p_name p_primary p_secondary p_dark p_radius p_font p_density <<< "$vals"
 
   write_file "${dir}/scss/main.scss" "$(render_main_scss "${dir}/components.manifest")"
 
   if [[ "$promote" == "yes" || "$p_name" == "core" ]]; then
-    write_core_tokens "$dir" "$p_primary" "$p_secondary" "$p_dark" "$p_radius"
+    write_core_tokens "$dir" "$p_primary" "$p_secondary" "$p_dark" "$p_radius" "$p_font" "$p_density"
     cmd_build "$dir"
     echo "✅ Promoted '${p_name}' into core dist/release/current/main.css"
   else
-    cmd_add_theme "$p_name" "$dir" "$p_primary" "$p_secondary" "$p_dark" "$p_radius"
+    cmd_add_theme "$p_name" "$dir" "$p_primary" "$p_secondary" "$p_dark" "$p_radius" "$p_font" "$p_density"
   fi
 }
 
@@ -131,6 +136,8 @@ OPT_PRIMARY="#0d6efd"
 OPT_SECONDARY="#6c757d"
 OPT_DARK="#212529"
 OPT_RADIUS="0.375rem"
+OPT_FONT="sans"
+OPT_DENSITY="default"
 ARGS=()
 
 for arg in "$@"; do
@@ -140,6 +147,8 @@ for arg in "$@"; do
     --secondary=*) OPT_SECONDARY="${arg#*=}" ;;
     --dark=*)      OPT_DARK="${arg#*=}" ;;
     --radius=*)    OPT_RADIUS="${arg#*=}" ;;
+    --font=*)      OPT_FONT="${arg#*=}" ;;
+    --density=*)   OPT_DENSITY="${arg#*=}" ;;
     *)             ARGS+=("$arg") ;;
   esac
 done
@@ -149,10 +158,12 @@ case "$COMMAND" in
   build)         cmd_build "${ARGS[0]:-./xyz-bootstrap}" ;;
   rollback)      cmd_rollback "${ARGS[0]:-./xyz-bootstrap}" ;;
   serve)         cmd_serve "${ARGS[0]:-./xyz-bootstrap}" "${ARGS[1]:-8080}" ;;
-  add-theme)     cmd_add_theme "${ARGS[0]:-}" "${ARGS[1]:-./xyz-bootstrap}" "$OPT_PRIMARY" "$OPT_SECONDARY" "$OPT_DARK" "$OPT_RADIUS" ;;
+  add-theme)     cmd_add_theme "${ARGS[0]:-}" "${ARGS[1]:-./xyz-bootstrap}" "$OPT_PRIMARY" "$OPT_SECONDARY" "$OPT_DARK" "$OPT_RADIUS" "$OPT_FONT" "$OPT_DENSITY" ;;
   add-component) cmd_add_component "${ARGS[0]:-}" "${ARGS[1]:-./xyz-bootstrap}" ;;
   apply-preset)  cmd_apply_preset "${ARGS[0]:-}" "${ARGS[1]:-./xyz-bootstrap}" "$PROMOTE" ;;
   promote)       cmd_promote "${ARGS[0]:-}" "${ARGS[1]:-./xyz-bootstrap}" ;;
+  export-kit)    cmd_export_kit "${ARGS[0]:-core}" "${ARGS[1]:-./xyz-bootstrap}" "${ARGS[2]:-}" ;;
+  build-site)    cmd_build_site "${ARGS[0]:-./site}" "${ARGS[1]:-}" ;;
   test)          cmd_test "${ARGS[0]:-./xyz-bootstrap}" ;;
   *)
     echo "Usage:"
@@ -164,6 +175,8 @@ case "$COMMAND" in
     echo "  $0 promote <theme_name> [dir]"
     echo "  $0 build [dir]"
     echo "  $0 rollback [dir]"
+    echo "  $0 export-kit <theme> [workspace_dir] [dest_dir]"
+    echo "  $0 build-site [out_dir] [workspace_dir]"
     echo "  $0 test [dir]"
     exit 1
     ;;

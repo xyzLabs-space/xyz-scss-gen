@@ -5,6 +5,7 @@
   .d-#{$val} { display: $val !important; }
 }
 
+.flex-column { flex-direction: column !important; }
 .flex-wrap { flex-wrap: wrap !important; }
 .justify-content-between { justify-content: space-between !important; }
 .justify-content-center { justify-content: center !important; }
@@ -15,13 +16,24 @@
   .mt-#{$k} { margin-top: $v !important; }
   .mb-#{$k} { margin-bottom: $v !important; }
   .ms-#{$k} { margin-left: $v !important; }
+  .me-#{$k} { margin-right: $v !important; }
+  .my-#{$k} { margin-block: $v !important; }
   .p-#{$k} { padding: $v !important; }
+  .pt-#{$k} { padding-top: $v !important; }
   .pb-#{$k} { padding-bottom: $v !important; }
+  .px-#{$k} { padding-inline: $v !important; }
+  .py-#{$k} { padding-block: $v !important; }
   .gap-#{$k} { gap: $v !important; }
 }
 
+.mx-auto { margin-inline: auto !important; }
 .ms-auto { margin-left: auto !important; }
+.h-100 { height: 100% !important; }
+.w-100 { width: 100% !important; }
+.border { border: var(--bs-border-width) solid var(--bs-border-color) !important; }
+.border-top { border-top: var(--bs-border-width) solid var(--bs-border-color) !important; }
 .border-bottom { border-bottom: var(--bs-border-width) solid var(--bs-border-color) !important; }
+.rounded { border-radius: var(--bs-border-radius) !important; }
 .rounded-pill { border-radius: var(--bs-border-radius-pill) !important; }
 .shadow-sm { box-shadow: var(--bs-box-shadow-sm) !important; }
 
@@ -36,6 +48,8 @@
 .bg-body-tertiary { background-color: var(--bs-tertiary-bg) !important; }
 .text-body-secondary { color: var(--bs-secondary-color) !important; }
 .fw-semibold { font-weight: 600 !important; }
+.text-center { text-align: center !important; }
+.text-end { text-align: right !important; }
 .text-decoration-none { text-decoration: none !important; }
 
 .u-skip-link {

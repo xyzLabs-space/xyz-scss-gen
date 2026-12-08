@@ -7,6 +7,8 @@
   ),
   $layout-overrides: (
     'border-radius': 0.125rem,
-  )
+  ),
+  $font-preset: 'mono',
+  $density: 'compact'
 );
 @use '../main';

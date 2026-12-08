@@ -23,14 +23,28 @@
         <label class="d-inline-flex align-items-center gap-1">Secondary <input id="in-secondary" type="color" value="#6c757d" oninput="livePreview()" /></label>
         <label class="d-inline-flex align-items-center gap-1">Dark <input id="in-dark" type="color" value="#212529" oninput="livePreview()" /></label>
         <label class="d-inline-flex align-items-center gap-1">Radius <input id="in-radius" type="range" min="0" max="1.25" step="0.125" value="0.375" oninput="livePreview()" /><code id="val-radius">0.375rem</code></label>
-        <button type="button" class="btn btn-sm btn-outline-light" onclick="toggleMode()">Light / Dark</button>
+        <select id="in-font" class="form-select form-select-sm" style="width:auto;" onchange="livePreview()" title="Typography Preset">
+                  <option value="sans">Font: Sans</option>
+                  <option value="serif">Font: Serif</option>
+                  <option value="mono">Font: Mono</option>
+                </select>
+                <select id="in-density" class="form-select form-select-sm" style="width:auto;" onchange="livePreview()" title="Spacing Density">
+                  <option value="compact">Density: Compact</option>
+                  <option value="default" selected>Density: Default</option>
+                  <option value="relaxed">Density: Relaxed</option>
+                </select>
+                <span id="wcag-badge" class="badge text-bg-success" title="Primary Button Text Contrast (WCAG 2.1)">WCAG: --</span>
+                <button type="button" class="btn btn-sm btn-outline-light" onclick="toggleMode()">Light / Dark</button>
       </div>
       <div class="d-flex flex-wrap align-items-center gap-2">
         <input id="in-name" type="text" class="form-control form-control-sm" style="width:12rem;" placeholder="new-theme-name" />
-        <button type="button" class="btn btn-sm btn-primary" onclick="saveNewTheme()">Save Theme &amp; Release</button>
-        <button type="button" class="btn btn-sm btn-success" onclick="promoteToCore()">Promote to Core main.css</button>
-        <button type="button" class="btn btn-sm btn-outline-light" onclick="rollbackRelease()">Rollback to Old</button>
+        <button type="button" class="btn btn-sm btn-primary studio-server-only" onclick="saveNewTheme()">Save Theme &amp; Release</button>
+        <button type="button" class="btn btn-sm btn-success studio-server-only" onclick="promoteToCore()">Promote to Core main.css</button>
+        <button type="button" class="btn btn-sm btn-outline-light studio-server-only" onclick="rollbackRelease()">Rollback to Old</button>
         <button type="button" class="btn btn-sm btn-outline-light" onclick="downloadPreset()">Export Preset JSON</button>
+        <button type="button" class="btn btn-sm btn-warning studio-server-only" onclick="exportStarterKit()">Export Kit (.tar.gz)</button>
+        <button type="button" class="btn btn-sm btn-info" onclick="downloadCompiledCss()">Download Theme CSS</button>
+        <button type="button" class="btn btn-sm btn-outline-light" onclick="downloadStarterHtml()">Download Starter HTML</button>
         <span id="studio-status" class="small ms-auto">Release: <code>current</code></span>
       </div>
       <div id="component-toggles" class="d-flex flex-wrap align-items-center gap-3 mt-2 small"></div>
@@ -189,14 +203,46 @@
       h.setAttribute('data-bs-theme', h.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark');
     }
 
+    function hexToRgb(hex) {
+      const n = parseInt(hex.replace('#', ''), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    function relLuminance([r, g, b]) {
+      const [rs, gs, bs] = [r, g, b].map((v) => {
+        v /= 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * rs + 0.7152 * gs + 0.0722 * bs;
+    }
+    function updateWcagBadge(primaryHex) {
+      const [r, g, b] = hexToRgb(primaryHex);
+      const max = Math.max(r, g, b) / 255, min = Math.min(r, g, b) / 255;
+      const lightness = ((max + min) / 2) * 100;
+      const fgHex = lightness > 58 ? '#000000' : '#ffffff';
+      const l1 = relLuminance([r, g, b]), l2 = relLuminance(hexToRgb(fgHex));
+      const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      const badge = document.getElementById('wcag-badge');
+      const grade = ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : ratio >= 3 ? 'AA-Lg' : 'FAIL';
+      badge.textContent = 'WCAG ' + ratio.toFixed(2) + ':1 (' + grade + ')';
+      badge.className = 'badge ' + (ratio >= 4.5 ? 'text-bg-success' : ratio >= 3 ? 'text-bg-warning' : 'text-bg-danger');
+    }
+
     function livePreview() {
       const rVal = document.getElementById('in-radius').value;
       const radius = Number(rVal) === 0 ? '0' : rVal + 'rem';
+      const primary = document.getElementById('in-primary').value;
+      const font = document.getElementById('in-font').value;
+      const density = document.getElementById('in-density').value;
+      const fontMap = { sans: 'var(--bs-font-sans-serif)', serif: 'var(--bs-font-serif)', mono: 'var(--bs-font-monospace)' };
+      const gutterMap = { compact: '1.125rem', default: '1.5rem', relaxed: '2rem' };
       document.getElementById('val-radius').textContent = radius;
-      document.documentElement.style.setProperty('--bs-primary', document.getElementById('in-primary').value);
+      document.documentElement.style.setProperty('--bs-primary', primary);
       document.documentElement.style.setProperty('--bs-secondary', document.getElementById('in-secondary').value);
       document.documentElement.style.setProperty('--bs-dark', document.getElementById('in-dark').value);
       document.documentElement.style.setProperty('--bs-border-radius', radius);
+      document.documentElement.style.setProperty('--bs-body-font-family', fontMap[font] || fontMap.sans);
+      document.documentElement.style.setProperty('--bs-gutter-x', gutterMap[density] || gutterMap.default);
+      updateWcagBadge(primary);
     }
 
     function getPayload() {
@@ -208,6 +254,8 @@
         secondary: document.getElementById('in-secondary').value,
         dark: document.getElementById('in-dark').value,
         radius: Number(rVal) === 0 ? '0' : rVal + 'rem',
+        font: document.getElementById('in-font').value,
+        density: document.getElementById('in-density').value,
         components: checks.length ? checks.map((c) => c.value) : ['buttons','forms','tables','nav','cards','feedback','overlays']
       };
     }
@@ -217,9 +265,14 @@
       document.getElementById('theme-stylesheet').href =
         activeTheme === 'core' ? 'dist/release/current/main.css' + bust : 'dist/release/current/themes/' + activeTheme + '.css' + bust;
       try {
-        const res = await fetch('/api/state');
+        let isStatic = false;
+        let res = await fetch('/api/state').catch(() => null);
+        if (!res || !res.ok) { isStatic = true; res = await fetch('./state.json'); }
         if (!res.ok) return;
         const data = await res.json();
+        if (isStatic || data.mode === 'static') {
+          document.querySelectorAll('.studio-server-only').forEach((el) => { el.style.display = 'none'; });
+        }
         picker.innerHTML = '<option value="core">Core (main.css)</option>';
         for (const t of data.themes) {
           const opt = document.createElement('option');
@@ -234,6 +287,9 @@
           document.getElementById('in-dark').value = p.dark || '#212529';
           document.getElementById('in-radius').value = parseFloat(p.radius || '0.375') || 0;
           document.getElementById('val-radius').textContent = p.radius || '0.375rem';
+          document.getElementById('in-font').value = p.font || 'sans';
+          document.getElementById('in-density').value = p.density || 'default';
+          updateWcagBadge(p.primary || '#0d6efd');
         }
         const wrap = document.getElementById('component-toggles');
         wrap.innerHTML = '<span>Core Components:</span>';
@@ -241,7 +297,7 @@
           const chk = data.activeComponents.includes(c) ? 'checked' : '';
           wrap.innerHTML += '<label class="d-inline-flex align-items-center gap-1"><input type="checkbox" value="' + c + '" ' + chk + ' /> ' + c + '</label>';
         }
-        statusEl.innerHTML = 'Current: <code>' + (data.currentRelease || '-') + '</code> | Old: <code>' + (data.oldRelease || '-') + '</code>';
+        statusEl.innerHTML = isStatic ? 'Web Studio (Static) — Download CSS/HTML/JSON directly' : 'Current: <code>' + (data.currentRelease || '-') + '</code> | Old: <code>' + (data.oldRelease || '-') + '</code>';
       } catch {
         statusEl.innerHTML = 'Static mode (run <code>./xyz-scss-gen.sh serve</code>)';
       }
@@ -278,7 +334,24 @@
       a.click();
     }
 
+    async function exportStarterKit() {
+      statusEl.textContent = 'Packaging ' + activeTheme + ' starter kit...';
+      const res = await fetch('/api/export-kit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ theme: activeTheme })
+      });
+      if (!res.ok) { const out = await res.json(); alert(out.error || 'Export failed'); return; }
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = activeTheme + '-starter-kit.tar.gz';
+      a.click();
+      loadStudio();
+    }
+
     loadStudio();
   </script>
+  <script src="static-export.js"></script>
 </body>
 </html>
